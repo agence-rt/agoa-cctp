@@ -1,5 +1,6 @@
 # Déploiements AGOA CCTP
 
+- **n°122** — v0.122.0 — 2026-11-30 — Synthèse : nouvelle signature (tampon) pour l'en-tête Rémi Thollet, PDF et Word
 - **n°121** — v0.121.0 — 2026-11-27 — Analyse des offres (PDF et Word) : TVA en italique dans les tableaux ; tableau comparatif global aux couleurs de la synthèse et du récapitulatif (lots, sous-totaux de lot)
 - **n°120** — v0.120.0 — 2026-11-27 — Analyse des offres (PDF et Word) : le tableau Synthèse des travaux n'affiche plus ni chiffrage ni noms d'entreprises ; chiffrage et options/variantes déplacés dans le tableau récapitulatif
 - **n°119** — v0.119.0 — 2026-11-27 — Analyse des offres (PDF et Word) : tableau de synthèse des travaux limité aux noms (chapitre en couleur, sous-chapitres dessous) ; le tableau récapitulatif reprend le même tableau
