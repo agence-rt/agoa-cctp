@@ -785,6 +785,12 @@ select.st-ok{border-color:#2e7d32;background:#E8F5E9;color:#1b5e20;font-weight:6
 .txt-tools .hint{font-size:11.5px}
 .nimgs{display:flex;flex-wrap:wrap;gap:10px;margin:2px 0 10px;align-items:flex-start}
 .nimgs .cimg .rz{left:auto;right:-5px}
+#cmpTable tr.man input,#cmpTable tr.man select{font:inherit;font-size:12px;border:1px solid #d8d3c4;border-radius:3px;padding:1px 4px;background:#fffef2;min-width:0;box-sizing:border-box}
+#cmpTable tr.man td.n input{width:100%;text-align:right}
+#cmpTable tr.man td input[data-man$=":u"]{width:44px}
+#cmpTable tr.man .mi{width:calc(100% - 118px)}
+#cmpTable tr.man select{width:62px}
+#cmpTable tr.man input:focus,#cmpTable tr.man select:focus{outline:2px solid #1d4f8c;background:#fff}
 </style>
 </head>
 <body>
@@ -1113,7 +1119,7 @@ const $=s=>document.querySelector(s)||(LIBWIN&&!LIBWIN.closed?LIBWIN.document.qu
 /* ---------- État ---------- */
 const KEY="atelier-cctp-v4", OLDKEY="atelier-cctp-364-v3";
 /* ---------- Pont Windows (application installée) : données, fichiers, mises à jour ---------- */
-const APP = {version: "0.122.0", deploiement: 122};
+const APP = {version: "0.123.0", deploiement: 123};
 const AG=window.agoa&&window.agoa.native?window.agoa:null;
 let UI={};
 const baseName=p=>String(p||"").split(/[\\/]/).pop();
@@ -4444,7 +4450,7 @@ function anaSync(){
     return live;
   }
   const A=state.ana, present=new Set(); if(!A.v47){A.v47=true;A.mode="lot";}
-  A.lots.forEach(l=>{l.rows=l.rows.filter(r=>live.info.has(r.id));l.rows.forEach(r=>present.add(r.id));});
+  A.lots.forEach(l=>{l.rows=l.rows.filter(r=>r.m||live.info.has(r.id));l.rows.forEach(r=>present.add(r.id));});
   let prev=null;
   live.rows.forEach(r=>{
     if(!present.has(r.id)){
@@ -4473,14 +4479,20 @@ function anaModel(){
   const emptyT=()=>({est:0,estT:0,e:Object.fromEntries(E.map(e=>[e.id,{ht:0,ttc:0}]))});
   A.lots.forEach((l,li)=>{
     const lotObj=state.data.find(x=>x.nid===l.id); if(lotObj&&lotObj.noBpu) return; if((A.off||[]).includes(l.id)) return;
-    const rows=l.rows.map((r,ri)=>{const o=live.info.get(r.id);return {li,ri,d:r.d,x:!!r.x,ex:false,k:o.k,o:o.obj,leaf:o.k==="art",q:0,est:0,estT:0,p:[],a:[],miss:[],dev:[],flagged:false,sub:null};});
+    const rows=l.rows.map((r,ri)=>{const o=r.m?{k:"art",obj:{id:r.id,code:"+",titre:r.titre||"Ligne ajoutée",u:r.u||"",pu:Number(r.pm)||0,tva:rate(r.tva)?r.tva:defTva(),texte:"",man:true}}:live.info.get(r.id);return {li,ri,d:r.d,x:!!r.x,man:!!r.m,ex:false,k:o.k,o:o.obj,leaf:o.k==="art",q:0,est:0,estT:0,p:[],a:[],miss:[],dev:[],flagged:false,sub:null};});
     let exD=null;
     rows.forEach(w=>{
       if(exD!==null&&w.d<=exD) exD=null;
       if(w.x&&exD===null) exD=w.d;
       w.ex=exD!==null;
       if(!w.leaf) return;
-      const ar=w.o, k=1+tvaOf(ar,null)/100; w.q=qty(ar); w.est=w.q*ar.pu; w.estT=w.est*k;
+      const ar=w.o, k=1+tvaOf(ar,null)/100;
+      if(w.man){ // ligne ajoutée à la main dans l'analyse : quantité, unité et prix propres à chaque entreprise
+        const r=l.rows[w.ri]; w.q=Number(r.q)||0; w.est=w.q*ar.pu; w.estT=w.est*k;
+        E.forEach(e=>{const out=!!lotObj&&entSkip(e).has(lotObj.nid), v=r.pu&&r.pu[e.id], p=(out||v===""||v==null||isNaN(+v))?null:+v;
+          (w.mk=w.mk||[]).push("");w.miss.push(false);w.p.push(p);(w.ue=w.ue||[]).push("");(w.qe=w.qe||[]).push(w.q);(w.nt=w.nt||[]).push("");w.a.push(p==null?null:w.q*p);});
+        w.dev=E.map(()=>null); return;}
+      w.q=qty(ar); w.est=w.q*ar.pu; w.estT=w.est*k;
       E.forEach(e=>{const out=!!lotObj&&entSkip(e).has(lotObj.nid), mk=out?"":markOf(e,ar.id), m=!out&&!!e.offre&&(e.offre.pus||{})[ar.id]==null&&w.q>0&&!mk, p=(m||out||(mk&&(e.offre.pus||{})[ar.id]==null))?null:puEnt(ar,e);
         (w.mk=w.mk||[]).push((e.offre&&(e.offre.pus||{})[ar.id]==null)?mk:"");w.miss.push(m); w.p.push(p);
         const ue=(!out&&e.offre&&(e.offre.units||{})[ar.id])||"", qe=!out&&e.offre&&e.offre.qents&&e.offre.qents[ar.id]!=null?e.offre.qents[ar.id]:w.q; // unité et quantité de l'entreprise : elles prévalent sur le BPU
@@ -4644,7 +4656,13 @@ function renderAnalyse(){
         }
         const rid=l.rows[w.ri].id, cls=`${w.k==="ch"?"ch":w.k==="par"?"par":"art"}${w.ex?" xc":""} hov`, ind=`padding-left:${w.d*14}px`;
         const ctl=`<span class="ana-grip" draggable="true" data-agrip="${li}:${w.ri}" title="Glisser pour déplacer cette ligne${w.leaf?"":" et son contenu"}">⋮⋮</span><input type="checkbox" class="ana-inc" data-ainc="${li}:${w.ri}" ${w.x?"":"checked"} title="${w.x?"Réintégrer ce poste":"Écarter ce poste de l'analyse"}"> `;
-        const mv=`<span class="ana-ctl">${w.leaf?"":`<button data-aup="${li}:${w.ri}" title="Monter">▲</button><button data-adn="${li}:${w.ri}" title="Descendre">▼</button>`}<button data-amv="${li}:${w.ri}" title="Déplacer vers un autre lot">⇢</button></span>`;
+        const mv=`<span class="ana-ctl">${w.leaf?"":`<button data-aup="${li}:${w.ri}" title="Monter">▲</button><button data-adn="${li}:${w.ri}" title="Descendre">▼</button>`}<button data-amv="${li}:${w.ri}" title="Déplacer vers un autre lot">⇢</button>${w.man?"":`<button data-aadd="${li}:${w.ri}" title="Ajouter une ligne manuelle (quantité, unité, prix)">＋</button>`}</span>`;
+        if(w.man){const r=l.rows[w.ri], key=`${li}:${w.ri}`, inp=(f,v,cl)=>`<input class="${cl||""}" data-man="${key}:${f}" value="${esc(v==null?"":String(v))}">`;
+          body+=`<tr class="art man hov${w.ex?" xc":""}" data-arow="${key}"><td class="c1">${ctl}+</td><td class="c2" style="${ind}">${mv}${inp("titre",r.titre,"mi")}<select data-man="${key}:tva" title="Taux de TVA">${state.tvas.map(t=>`<option value="${t.id}" ${t.id===w.o.tva?"selected":""}>${t.taux} %</option>`).join("")}</select><button class="x" data-mandel="${key}" title="Supprimer cette ligne" aria-label="Supprimer cette ligne">×</button></td>
+            <td class="n">${inp("q",r.q==null?"":fmt(r.q,2).replace(/\s/g,""))}</td><td>${inp("u",r.u)}</td><td class="n e1 mo">${inp("pm",r.pm?fmt(r.pm,2).replace(/\s/g,""):"")}</td><td class="n mo">${eur2(w.est)}</td>`;
+          E.forEach((e,j)=>{ if(A.hide.includes(e.id)) return; const v=r.pu&&r.pu[e.id];
+            body+=`<td class="n e1"></td><td class="n">${inp("pu:"+e.id,v==null?"":fmt(+v,2).replace(/\s/g,""))}</td><td class="n">${w.a[j]==null?"":eur2(w.a[j])}</td>`;});
+          body+=`</tr>`; return;}
         body+=`<tr class="${cls}" ${w.k==="ch"?`style="${lotStyle(lotById(l.id))}"`:""} data-arow="${li}:${w.ri}"><td class="c1">${ctl}${esc(w.o.code||"")}</td><td class="c2" style="${ind}" title="${esc(w.o.titre)}">${mv}${w.leaf?"":`<button type="button" class="afold" data-afold="${rid}" title="${anaFold.has(rid)?"Déplier":"Réduire"}" aria-expanded="${!anaFold.has(rid)}">${anaFold.has(rid)?"▸":"▾"}</button>`}${esc(w.o.titre)}${ovBadge(w.o)}</td>`;
         if(w.leaf){
           body+=`<td class="n">${fq(w.q,w.o.u)}</td><td>${esc(w.o.u)}</td><td class="n e1 mo">${eur2(w.o.pu)}</td><td class="n mo">${eur2(w.est)}</td>`;
@@ -4735,10 +4753,17 @@ function renderAnalyse(){
     if(b=t.closest("[data-achip]")){const k=b.dataset.achip;A.hide=A.hide||[];if(k==="moe")A.hideMoe=!A.hideMoe;else if(A.hide.includes(k))A.hide=A.hide.filter(x=>x!==k);else A.hide.push(k);save();renderAnalyse();return;}
     if(b=t.closest("[data-alotd] summary")){const id=b.parentNode.dataset.alotd;anaLotOpen=b.parentNode.open?null:id;}
     if(b=t.closest(".ana-lotsel summary")){anaLotSelOpen=!b.parentNode.open;}
+    if(b=t.closest("[data-aadd]")){const [li,ri]=idx(b.dataset.aadd),R=A.lots[li].rows,w=R[ri],info=anaLive().info.get(w.id);
+      const leaf=!!w.m||(info&&info.k==="art"), pos=leaf?ri+1:anaBlockEnd(R,ri), d=leaf?w.d:w.d+1;
+      const tva=w.m?w.tva:(info&&info.obj&&rate(info.obj.tva)?info.obj.tva:defTva());
+      if(!leaf)anaFold.delete(w.id);
+      const nr={id:"m"+nid(),m:1,d,titre:"",u:"u",q:1,pm:0,tva,pu:{}}; R.splice(pos,0,nr); save(); renderAnalyse();
+      const f=document.querySelector(`#cmpTable [data-man="${li}:${pos}:titre"]`); if(f){f.focus();f.scrollIntoView({block:"center"});} return;}
+    if(b=t.closest("[data-mandel]")){const [li,ri]=idx(b.dataset.mandel);A.lots[li].rows.splice(ri,1);redo();toast("Ligne supprimée");return;}
     if(b=t.closest("[data-aup]")){const [li,ri]=idx(b.dataset.aup),R=A.lots[li].rows,d=R[ri].d;let i=ri-1;while(i>=0&&R[i].d>d)i--;if(i>=0&&R[i].d===d){anaMove(li,ri,li,i);redo();}else toast("Déjà en première position");return;}
     if(b=t.closest("[data-adn]")){const [li,ri]=idx(b.dataset.adn),R=A.lots[li].rows,d=R[ri].d,e=anaBlockEnd(R,ri);if(e<R.length&&R[e].d===d){anaMove(li,ri,li,anaBlockEnd(R,e));redo();}else toast("Déjà en dernière position");return;}
     if(b=t.closest("[data-amv]")){const [li,ri]=idx(b.dataset.amv),o=A.lots[li].rows[ri],info=anaLive().info.get(o.id);
-      const r=await openDlg({title:"Déplacer vers un autre lot",msg:`« ${info?info.obj.titre:""} »${o.d===0||info&&info.k!=="art"?" et son contenu":""} sera placé à la fin du lot choisi. Les offres des entreprises suivent la ligne.`,lot:true,txt:{label:"Nom du nouveau lot",value:""},ch:true,ok:"Déplacer"});
+      const r=await openDlg({title:"Déplacer vers un autre lot",msg:`« ${info?info.obj.titre:(o.titre||"Ligne ajoutée")} »${o.d===0||info&&info.k!=="art"?" et son contenu":""} sera placé à la fin du lot choisi. Les offres des entreprises suivent la ligne.`,lot:true,txt:{label:"Nom du nouveau lot",value:""},ch:true,ok:"Déplacer"});
       if(!r) return; let dl;
       if(r.lot==="new"){const nl=newLot(r.txt||"Nouveau lot",r.ch);dl=A.lots.indexOf(nl);}else dl=+r.lot;
       anaMove(li,ri,dl,A.lots[dl].rows.length);redo();toast(`Déplacé dans le lot ${pad(dl+1)} ${A.lots[dl].titre}`);return;}
@@ -4749,6 +4774,14 @@ function renderAnalyse(){
   });
   V.addEventListener("change",e=>{
     const t=e.target, A=state.ana; if(!A) return;
+    if(t.dataset.man){const [a,b2,f,eid]=t.dataset.man.split(":"),r=A.lots[+a].rows[+b2]; if(r){
+        const num=v=>{const x=parseFloat(String(v).replace(/\s/g,"").replace(",","."));return isNaN(x)?null:x;};
+        if(f==="titre"||f==="u")r[f]=t.value.trim(); else if(f==="tva")r.tva=t.value;
+        else if(f==="q")r.q=num(t.value)||0; else if(f==="pm")r.pm=num(t.value)||0;
+        else if(f==="pu"){r.pu=r.pu||{};const x=num(t.value);if(x==null)delete r.pu[eid];else r.pu[eid]=x;}
+        save();
+        setTimeout(()=>{const ae=document.activeElement,k=ae&&ae.dataset&&ae.dataset.man; renderAnalyse(); if(k){const n=document.querySelector(`#cmpTable [data-man="${k}"]`);if(n){n.focus();if(n.select)n.select();}}},0);}
+      return;}
     if(t.dataset.ainc){const [li,ri]=idx(t.dataset.ainc),r=A.lots[li].rows[ri];if(t.checked)delete r.x;else r.x=true;redo();return;}
     if(t.dataset.lotch!==undefined){A.lots[+t.dataset.lotch].charge=t.value;redo();return;}
     if(t.dataset.alsel){const k=t.dataset.alsel;A.off=(A.off||[]).filter(x=>x!==k);if(!t.checked)A.off.push(k);anaLotSelOpen=true;save();renderAnalyse();return;}
