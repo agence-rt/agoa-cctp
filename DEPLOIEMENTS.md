@@ -1,5 +1,6 @@
 # Déploiements AGOA CCTP
 
+- **n°124** — v0.124.0 — 2026-11-30 — Analyse des offres : quantités et prix unitaires des entreprises modifiables directement dans le tableau
 - **n°123** — v0.123.0 — 2026-11-30 — Analyse des offres : ajout manuel de lignes (désignation, quantité, unité, TVA, prix par entreprise) avec mise à jour des totaux
 - **n°122** — v0.122.0 — 2026-11-30 — Synthèse : nouvelle signature (tampon) pour l'en-tête Rémi Thollet, PDF et Word
 - **n°121** — v0.121.0 — 2026-11-27 — Analyse des offres (PDF et Word) : TVA en italique dans les tableaux ; tableau comparatif global aux couleurs de la synthèse et du récapitulatif (lots, sous-totaux de lot)

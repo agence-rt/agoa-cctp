@@ -785,6 +785,9 @@ select.st-ok{border-color:#2e7d32;background:#E8F5E9;color:#1b5e20;font-weight:6
 .txt-tools .hint{font-size:11.5px}
 .nimgs{display:flex;flex-wrap:wrap;gap:10px;margin:2px 0 10px;align-items:flex-start}
 .nimgs .cimg .rz{left:auto;right:-5px}
+#cmpTable input.pi{font:inherit;font-size:inherit;width:calc(100% - 12px);margin-left:12px;text-align:right;border:1px solid transparent;border-radius:3px;background:transparent;padding:0 3px;box-sizing:border-box;min-width:46px}
+#cmpTable input.pi:hover{border-color:#d8d3c4;background:#fffef2}
+#cmpTable input.pi:focus{outline:2px solid #1d4f8c;background:#fff;border-color:transparent}
 #cmpTable tr.man input,#cmpTable tr.man select{font:inherit;font-size:12px;border:1px solid #d8d3c4;border-radius:3px;padding:1px 4px;background:#fffef2;min-width:0;box-sizing:border-box}
 #cmpTable tr.man td.n input{width:100%;text-align:right}
 #cmpTable tr.man td input[data-man$=":u"]{width:44px}
@@ -1119,7 +1122,7 @@ const $=s=>document.querySelector(s)||(LIBWIN&&!LIBWIN.closed?LIBWIN.document.qu
 /* ---------- État ---------- */
 const KEY="atelier-cctp-v4", OLDKEY="atelier-cctp-364-v3";
 /* ---------- Pont Windows (application installée) : données, fichiers, mises à jour ---------- */
-const APP = {version: "0.123.0", deploiement: 123};
+const APP = {version: "0.124.0", deploiement: 124};
 const AG=window.agoa&&window.agoa.native?window.agoa:null;
 let UI={};
 const baseName=p=>String(p||"").split(/[\\/]/).pop();
@@ -4669,7 +4672,9 @@ function renderAnalyse(){
           E.forEach((e,j)=>{ if(A.hide.includes(e.id)) return;
             const p=w.p[j], m=w.miss[j], d=w.dev[j], fl=col&&!w.ex&&d!=null&&Math.abs(d)>=A.seuil;
             const c=`${m?"miss":""}${fl?(d>0?" up":" dn"):""}`, nt=(w.nt&&w.nt[j])||"", mk=(w.mk&&w.mk[j])||"", can=e.offre&&p==null&&!entSkip(e).has(l.id)?` data-amark="${esc(e.id)}|${esc(w.o.id)}" title="Cliquer pour indiquer : compris / non compris / sans objet"`:"";
-            body+=`${qeCell(w,j)}<td class="n ${c}${can?" mkcell":""}${nt?" hasnote":""}"${can}${nt?` data-note="${esc(nt)}"`:""}>${mk?markPill(mk):m?"–":eur2(p)+uTag(w,j)}</td><td class="n ${m?"miss":""}">${m||mk?"–":eur2(w.a[j])}</td>`;});
+            const ed=e.offre&&!entSkip(e).has(l.id)&&!w.ex, pin=(f,v,ph)=>`<input class="pi" data-pue="${esc(e.id)}|${esc(w.o.id)}|${f}" value="${v==null?"":esc(fmt(v,2).replace(/\s/g,""))}" placeholder="${ph||""}" inputmode="decimal">`;
+            const qc2=ed?(qChg(w,j)?`<td class="n e1 qchg" title="Quantité modifiée par l'entreprise (BPU : ${fmt(w.q,2)})">${pin("q",w.qe[j])}</td>`:`<td class="n e1">${pin("q",null,fmt(w.q,2).replace(/\s/g,""))}</td>`):qeCell(w,j);
+            body+=`${qc2}<td class="n ${c}${can?" mkcell":""}${nt?" hasnote":""}"${can}${nt?` data-note="${esc(nt)}"`:""}>${mk?markPill(mk):ed?pin("pu",m?null:p,"–")+uTag(w,j):m?"–":eur2(p)+uTag(w,j)}</td><td class="n ${m?"miss":""}">${m||mk?"–":eur2(w.a[j])}</td>`;});
         }else{
           const folded=!w.leaf&&anaFold.has(rid), st=!w.ex&&w.sub&&folded?w.sub:null;
           if(!w.ex&&w.sub&&!folded)open.push({w}); if(folded)hideD=w;
@@ -4774,6 +4779,13 @@ function renderAnalyse(){
   });
   V.addEventListener("change",e=>{
     const t=e.target, A=state.ana; if(!A) return;
+    if(t.dataset.pue){const [eid,aid,f]=t.dataset.pue.split("|"),en=ents().find(x=>x.id===eid); if(en&&en.offre){
+        const x=parseFloat(String(t.value).replace(/\s/g,"").replace(",",".")), ok=!isNaN(x)&&x>=0, o=en.offre;
+        if(f==="pu"){o.pus=o.pus||{}; if(ok)o.pus[aid]=x; else delete o.pus[aid];}
+        else{o.qents=o.qents||{}; if(ok)o.qents[aid]=x; else delete o.qents[aid];}
+        save();
+        setTimeout(()=>{const ae=document.activeElement,k=ae&&ae.dataset&&ae.dataset.pue; renderAnalyse(); if(k){const n=[...document.querySelectorAll("#cmpTable [data-pue]")].find(z=>z.dataset.pue===k);if(n){n.focus();n.select();}}},0);}
+      return;}
     if(t.dataset.man){const [a,b2,f,eid]=t.dataset.man.split(":"),r=A.lots[+a].rows[+b2]; if(r){
         const num=v=>{const x=parseFloat(String(v).replace(/\s/g,"").replace(",","."));return isNaN(x)?null:x;};
         if(f==="titre"||f==="u")r[f]=t.value.trim(); else if(f==="tva")r.tva=t.value;
@@ -4795,7 +4807,7 @@ function renderAnalyse(){
   V.addEventListener("dragover",e=>{if(!chipDrag)return;const c=e.target.closest("[data-achipd]");if(!c)return;e.preventDefault();V.querySelectorAll(".achip.over").forEach(x=>x.classList.remove("over"));if(c.dataset.achipd!==chipDrag)c.classList.add("over");});
   V.addEventListener("dragend",()=>{chipDrag=null;V.querySelectorAll(".achip.over,.achip.dragging").forEach(x=>x.classList.remove("over","dragging"));});
   V.addEventListener("drop",e=>{if(!chipDrag)return;const c=e.target.closest("[data-achipd]");if(!c)return;e.preventDefault();const to=c.dataset.achipd,from=chipDrag;chipDrag=null;if(to===from)return;const L=ents(),a=L.findIndex(x=>x.id===from),b=L.findIndex(x=>x.id===to);if(a<0||b<0)return;const [it]=L.splice(a,1);L.splice(b,0,it);save();renderAnalyse();});
-  V.addEventListener("click",e=>{const c=e.target.closest("[data-amark]");if(!c)return;const [eid,aid]=c.dataset.amark.split("|"),en=ents().find(x=>x.id===eid);if(!en||!en.offre)return;
+  V.addEventListener("click",e=>{if(e.target.closest("input"))return;const c=e.target.closest("[data-amark]");if(!c)return;const [eid,aid]=c.dataset.amark.split("|"),en=ents().find(x=>x.id===eid);if(!en||!en.offre)return;
     const ord=["","inc","ninc","so"],cur=markOf(en,aid),nx=ord[(ord.indexOf(cur)+1)%ord.length];en.offre.marks=en.offre.marks||{};if(nx)en.offre.marks[aid]=nx;else delete en.offre.marks[aid];
     let code="";lists(li=>{});leaves(ar=>{if(ar.id===aid)code=ar.code||"";});histAdd(en,`Pastille ${nx?"« "+MARKS[nx][0]+" »":"retirée"} sur l'article ${code}`);save();renderAnalyse();});
   V.addEventListener("click",e=>{const a=state&&state.ana;if(!a)return;

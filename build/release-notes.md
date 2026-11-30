@@ -1,1 +1,1 @@
-Déploiement n°123 — Analyse des offres : ajout manuel de lignes (désignation, quantité, unité, TVA, prix par entreprise) avec mise à jour des totaux
+Déploiement n°124 — Analyse des offres : quantités et prix unitaires des entreprises modifiables directement dans le tableau
