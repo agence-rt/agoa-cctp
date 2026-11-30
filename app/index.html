@@ -1122,7 +1122,7 @@ const $=s=>document.querySelector(s)||(LIBWIN&&!LIBWIN.closed?LIBWIN.document.qu
 /* ---------- État ---------- */
 const KEY="atelier-cctp-v4", OLDKEY="atelier-cctp-364-v3";
 /* ---------- Pont Windows (application installée) : données, fichiers, mises à jour ---------- */
-const APP = {version: "0.125.0", deploiement: 125};
+const APP = {version: "0.126.0", deploiement: 126};
 const AG=window.agoa&&window.agoa.native?window.agoa:null;
 let UI={};
 const baseName=p=>String(p||"").split(/[\\/]/).pop();
@@ -3378,7 +3378,7 @@ function buildSynthPdf(J,info){
   /* si le tableau tient sur une page mais pas sur ce qui reste de celle-ci : on le passe en entier à la page suivante, avec son titre */
   if(tblH+14<=B-T&&y+tblH+14>B)np();
   heading("SYNTHESE DES TRAVAUX");
-  const head=()=>{fill(TGP);doc.rect(L,y,W,7,"F");font("bold",sfs,TGD);doc.text("Lot / chapitre",L+2,y+4.8);
+  const head=()=>{if(bare)return;fill(TGP);doc.rect(L,y,W,7,"F");font("bold",sfs,TGD);doc.text("Lot / chapitre",L+2,y+4.8);
     if(!bare)E.forEach((e,j)=>{const t=doc.splitTextToSize(wa(entShort(e)),cw-3)[0];doc.text(t,L+labW+cw*(j+1)-2,y+4.8,{align:"right"});});
     y+=7;};
   const row=(s2)=>{const o2=s2.o2, lab=s2.lab, vals=s2.vals, sz=o2.sz||sfs;
@@ -3618,7 +3618,7 @@ function buildSynthDocx(info){
     const keep=++ri<sRows-0&&true, f=x.f, bx=f.box, sz=f.sm?sz1-0.5:sz1, bT=bx==="T", bB=bx==="B";
     const mk=(w,al,i,last)=>({w,al,sz,b:f.b,i:f.i,col:f.col,fill:f.fill,keep:1,bT:bT,bB:bB,bL:!!bx&&i===0,bR:!!bx&&last,ind:i===0?f.ind:0});
     return trow([cell(x.lab,mk(lw,"left",0,false)),...E.map((e,j)=>cell(x.vals[j]||"",mk(cwd,"right",j+1,j===n-1)))]);}));
-  const synthNames=()=>{const k=SR.findIndex(x=>x.lab==="TOTAL HT"), L2=SR.slice(0,k<0?SR.length:k).filter(x=>!(x.lab&&/^Sous-total/.test(x.lab)));
+  const synthNames=()=>{const k=SR.findIndex(x=>x.lab==="TOTAL HT"), L2=SR.slice(0,k<0?SR.length:k).filter(x=>!x.hdr&&!(x.lab&&/^Sous-total/.test(x.lab)));
     return table([WL],L2.map(x=>{
       if(x.hdr)return trow([cell("Lot / chapitre",{w:WL,b:1,sz:sz1,fill:TGP,col:TGD,keep:1})],{hdr:1});
       if(x.gap)return trow([cell("",{w:WL,sz:4,keep:1,bef:0,aft:0})]);
@@ -4901,7 +4901,8 @@ function letterHtml(D){ // assemble les parties de la lettre en un seul texte en
   const boldRest=h=>{let i=0;return h?h.replace(/<p>([\s\S]*?)<\/p>/g,(m,t)=>(i++?"<p><b>"+t+"</b></p>":m)):"";}; // 1re phrase normale, entreprises et montants en gras
   return RT+conv(g("intro"))+"<p><br></p><p><b>OBSERVATIONS :</b></p>"+conv(g("obs"))+"<p><br></p>"+boldRest(conv(g("reco")))+"<p><br></p>"+conv(g("pj"))+"<p><br></p>"+conv(g("conclu"))+"<p><br></p>"+conv(g("sign"));
 }
-function synText(k,D){const S=synObj(); if(k==="letter"&&S.txt.letter==null)return letterHtml(D); return S.txt[k]!=null?S.txt[k]:(D[k]||"");}
+const noTel=t=>String(t==null?"":t).replace(/[ \t]*[-–·,(]?[ \t]*(?:T[ée]l\.?[ \t]*:?[ \t]*)?(?:\+33[ .]?|0)[1-9](?:[ .\-]?\d{2}){4}\)?/g,"");
+function synText(k,D){const S=synObj(); if(k==="letter"&&S.txt.letter==null)return noTel(letterHtml(D)); return noTel(S.txt[k]!=null?S.txt[k]:(D[k]||""));}
 
 /* ---------- Synthèse ---------- */
 /* Lignes du tableau de synthèse : lot / chapitre / sous-chapitre / sous-total du lot (HT, TVA, TTC) / total des lots TTC */

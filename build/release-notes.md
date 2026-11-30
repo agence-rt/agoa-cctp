@@ -1,1 +1,1 @@
-Déploiement n°125 — Synthèse : suppression des numéros de téléphone des entreprises dans la lettre (Word et PDF)
+Déploiement n°126 — Synthèse : numéros de téléphone retirés de tout le texte de la lettre (y compris les textes déjà enregistrés) ; suppression de la ligne d'en-tête Lot / chapitre du tableau de synthèse des travaux

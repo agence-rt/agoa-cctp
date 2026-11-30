@@ -1,5 +1,6 @@
 # Déploiements AGOA CCTP
 
+- **n°126** — v0.126.0 — 2026-11-30 — Synthèse : numéros de téléphone retirés de tout le texte de la lettre (y compris les textes déjà enregistrés) ; suppression de la ligne d'en-tête Lot / chapitre du tableau de synthèse des travaux
 - **n°125** — v0.125.0 — 2026-11-30 — Synthèse : suppression des numéros de téléphone des entreprises dans la lettre (Word et PDF)
 - **n°124** — v0.124.0 — 2026-11-30 — Analyse des offres : quantités et prix unitaires des entreprises modifiables directement dans le tableau
 - **n°123** — v0.123.0 — 2026-11-30 — Analyse des offres : ajout manuel de lignes (désignation, quantité, unité, TVA, prix par entreprise) avec mise à jour des totaux
