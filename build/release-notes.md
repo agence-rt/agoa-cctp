@@ -1,1 +1,1 @@
-Déploiement n°124 — Analyse des offres : quantités et prix unitaires des entreprises modifiables directement dans le tableau
+Déploiement n°125 — Synthèse : suppression des numéros de téléphone des entreprises dans la lettre (Word et PDF)

@@ -1,5 +1,6 @@
 # Déploiements AGOA CCTP
 
+- **n°125** — v0.125.0 — 2026-11-30 — Synthèse : suppression des numéros de téléphone des entreprises dans la lettre (Word et PDF)
 - **n°124** — v0.124.0 — 2026-11-30 — Analyse des offres : quantités et prix unitaires des entreprises modifiables directement dans le tableau
 - **n°123** — v0.123.0 — 2026-11-30 — Analyse des offres : ajout manuel de lignes (désignation, quantité, unité, TVA, prix par entreprise) avec mise à jour des totaux
 - **n°122** — v0.122.0 — 2026-11-30 — Synthèse : nouvelle signature (tampon) pour l'en-tête Rémi Thollet, PDF et Word

@@ -1122,7 +1122,7 @@ const $=s=>document.querySelector(s)||(LIBWIN&&!LIBWIN.closed?LIBWIN.document.qu
 /* ---------- État ---------- */
 const KEY="atelier-cctp-v4", OLDKEY="atelier-cctp-364-v3";
 /* ---------- Pont Windows (application installée) : données, fichiers, mises à jour ---------- */
-const APP = {version: "0.124.0", deploiement: 124};
+const APP = {version: "0.125.0", deploiement: 125};
 const AG=window.agoa&&window.agoa.native?window.agoa:null;
 let UI={};
 const baseName=p=>String(p||"").split(/[\\/]/).pop();
@@ -4847,7 +4847,7 @@ function synthRet(M){const E=M.E;return E.find(e=>e.id===state.retenue)||E[0];}
 function synthDefaults(M,BD,ret){
   const o=state.op||{}, E=M.E, n=E.length, S=synObj(), ents=state.ents||[];
   const T0=anaSums(M,()=>true), com=anaSums(M,l=>l.charge==="Commune");
-  const lst=a=>a.map(e=>"- "+e.nom+(S.devis[e.id]?" (devis n°"+S.devis[e.id]+")":"")+(e.adresse?" - "+[e.adresse,e.tel].filter(Boolean).join(" - "):"")).join("\n");
+  const lst=a=>a.map(e=>"- "+e.nom+(S.devis[e.id]?" (devis n°"+S.devis[e.id]+")":"")+(e.adresse?" - "+e.adresse:"")).join("\n");
   const d={};
   d.intro=`Suite à l'appel d'offres concernant les travaux de ${String(o.objet||"…").toUpperCase()}, ${n>1?n+" entreprises ont répondu favorablement":n+" entreprise a répondu favorablement"} :\n${lst(E)}`;
   const inc=BD.rows.filter(r=>r.miss);
