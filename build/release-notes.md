@@ -1,1 +1,1 @@
-Déploiement n°126 — Synthèse : numéros de téléphone retirés de tout le texte de la lettre (y compris les textes déjà enregistrés) ; suppression de la ligne d'en-tête Lot / chapitre du tableau de synthèse des travaux
+Déploiement n°127 — Unité PM : plus aucune alerte de prix ou quantité manquants dans l'analyse, la synthèse (lettre, exports) et le portail entreprise

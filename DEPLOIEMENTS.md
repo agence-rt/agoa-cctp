@@ -1,5 +1,6 @@
 # Déploiements AGOA CCTP
 
+- **n°127** — v0.127.0 — 2026-12-03 — Unité PM : plus aucune alerte de prix ou quantité manquants dans l'analyse, la synthèse (lettre, exports) et le portail entreprise
 - **n°126** — v0.126.0 — 2026-11-30 — Synthèse : numéros de téléphone retirés de tout le texte de la lettre (y compris les textes déjà enregistrés) ; suppression de la ligne d'en-tête Lot / chapitre du tableau de synthèse des travaux
 - **n°125** — v0.125.0 — 2026-11-30 — Synthèse : suppression des numéros de téléphone des entreprises dans la lettre (Word et PDF)
 - **n°124** — v0.124.0 — 2026-11-30 — Analyse des offres : quantités et prix unitaires des entreprises modifiables directement dans le tableau

@@ -1122,7 +1122,7 @@ const $=s=>document.querySelector(s)||(LIBWIN&&!LIBWIN.closed?LIBWIN.document.qu
 /* ---------- État ---------- */
 const KEY="atelier-cctp-v4", OLDKEY="atelier-cctp-364-v3";
 /* ---------- Pont Windows (application installée) : données, fichiers, mises à jour ---------- */
-const APP = {version: "0.126.0", deploiement: 126};
+const APP = {version: "0.127.0", deploiement: 127};
 const AG=window.agoa&&window.agoa.native?window.agoa:null;
 let UI={};
 const baseName=p=>String(p||"").split(/[\\/]/).pop();
@@ -1798,6 +1798,7 @@ function renderTreeTop(){
 }
 function lvActive(L,lv){ // niveau k actif : niveaux 1..k ouverts, niveaux suivants fermés
   for(const k of lv){if(lv.every(j=>j<=k?L[j].every(id=>openIds.has(id)):L[j].every(id=>!openIds.has(id))))return k;}return 0;}
+const pmId=id=>{let r=false;leaves(ar=>{if(ar.id===id&&isPM(ar))r=true;});return r;};
 const isPM=ar=>!!ar.pm||String(ar.u||"").trim().toUpperCase()==="PM"; // pour mémoire : aucune alerte de quantité
 function missingQty(){
   const r=[]; if(!state) return r;
@@ -4496,7 +4497,7 @@ function anaModel(){
           (w.mk=w.mk||[]).push("");w.miss.push(false);w.p.push(p);(w.ue=w.ue||[]).push("");(w.qe=w.qe||[]).push(w.q);(w.nt=w.nt||[]).push("");w.a.push(p==null?null:w.q*p);});
         w.dev=E.map(()=>null); return;}
       w.q=qty(ar); w.est=w.q*ar.pu; w.estT=w.est*k;
-      E.forEach(e=>{const out=!!lotObj&&entSkip(e).has(lotObj.nid), mk=out?"":markOf(e,ar.id), m=!out&&!!e.offre&&(e.offre.pus||{})[ar.id]==null&&w.q>0&&!mk, p=(m||out||(mk&&(e.offre.pus||{})[ar.id]==null))?null:puEnt(ar,e);
+      E.forEach(e=>{const out=!!lotObj&&entSkip(e).has(lotObj.nid), mk=out?"":markOf(e,ar.id), m=!out&&!!e.offre&&(e.offre.pus||{})[ar.id]==null&&w.q>0&&!isPM(ar)&&!mk, p=(m||out||(mk&&(e.offre.pus||{})[ar.id]==null))?null:puEnt(ar,e);
         (w.mk=w.mk||[]).push((e.offre&&(e.offre.pus||{})[ar.id]==null)?mk:"");w.miss.push(m); w.p.push(p);
         const ue=(!out&&e.offre&&(e.offre.units||{})[ar.id])||"", qe=!out&&e.offre&&e.offre.qents&&e.offre.qents[ar.id]!=null?e.offre.qents[ar.id]:w.q; // unité et quantité de l'entreprise : elles prévalent sur le BPU
         (w.ue=w.ue||[]).push(ue); (w.qe=w.qe||[]).push(qe); (w.nt=w.nt||[]).push((!out&&e.offre&&e.offre.notes&&String(e.offre.notes[ar.id]||"").trim())||""); w.a.push(p==null?null:qe*p);});
@@ -5043,7 +5044,7 @@ const histAdd=(en,t)=>{(en.hist=en.hist||[]).push({d:new Date().toISOString(),t}
 const fdt=d=>{const x=new Date(d);return isNaN(x)?"":x.toLocaleDateString("fr-FR")+" "+x.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});};
 const histHtml=e=>{const H=e.hist||[];if(!H.length)return hasOffer(e)?`<span class="hint ent-sub offer-ok">✓ ${esc(offerInfo(e))}</span>`:"";
   const m=missingFor(e);return `<ul class="ent-hist">${H.map(h=>`<li><time>${esc(fdt(h.d))}</time> ${esc(h.t)}</li>`).join("")}</ul>${m?`<span class="hint ent-sub" style="color:var(--ochre)">${m} prix manquant${m>1?"s":""} actuellement</span>`:""}`;};
-const missingFor=e=>{if(!e.offre)return 0;let m=0;leavesE(e,ar=>{if(qty(ar)>0&&(e.offre.pus||{})[ar.id]==null&&!markOf(e,ar.id))m++;});return m;};
+const missingFor=e=>{if(!e.offre)return 0;let m=0;leavesE(e,ar=>{if(!isPM(ar)&&qty(ar)>0&&(e.offre.pus||{})[ar.id]==null&&!markOf(e,ar.id))m++;});return m;};
 function offerInfo(e){
   if(!e.offre) return e.date&&e.date!=="–"?`Offre reçue le ${e.date}`:"Offre enregistrée";
   const d=new Date(e.offre.recu), m=missingFor(e);
@@ -5351,7 +5352,7 @@ async function parseBpuFile(file){
     });
   });
   if(!found) throw new Error("Colonne « Prix unitaire » introuvable : ce fichier ne ressemble pas à un BPU de l'application.");
-  let missing=0; leaves(ar=>{if(qty(ar)>0&&pus[ar.id]==null)missing++;});
+  let missing=0; leaves(ar=>{if(!isPM(ar)&&qty(ar)>0&&pus[ar.id]==null)missing++;});
   return {entreprise,pus,notes,qents,units,total,read:Object.keys(pus).length,missing,unknown,qdiff:Object.keys(qents).length,udiff:Object.keys(units).length};
 }
 /* import d'un BPU complété (analyse ou consultation) */
@@ -5405,7 +5406,7 @@ function openPortal(entId,manual){
 }
 const pQ=(id,q)=>PD&&PD.qents&&PD.qents[id]!=null?PD.qents[id]:q;
 function portalTotals(){let ht=0,tva=0,miss=0,n=0;const O={};ovl().forEach(o=>O[o.id]={ht:0,ttc:0});
-  leavesE(ents().find(x=>x.id===PD.id),ar=>{const q0=qty(ar),q=pQ(ar.id,q0);n++;const p=PD.pus[ar.id];if(p==null){if(q0>0&&!PD.marks[ar.id])miss++;return;}const m=q*p,k=tvaOf(ar)/100,c=ovOf(ar);
+  leavesE(ents().find(x=>x.id===PD.id),ar=>{const q0=qty(ar),q=pQ(ar.id,q0);n++;const p=PD.pus[ar.id];if(p==null){if(q0>0&&!isPM(ar)&&!PD.marks[ar.id])miss++;return;}const m=q*p,k=tvaOf(ar)/100,c=ovOf(ar);
     if(!c.in){ht+=m;tva+=m*k;}else if(O[c.in]){O[c.in].ht+=m;O[c.in].ttc+=m*(1+k);}
     c.base.forEach(id=>{if(O[id]){O[id].ht-=m;O[id].ttc-=m*(1+k);}});});
   return{ht,tva,ttc:ht+tva,miss,n,O};}
@@ -5438,7 +5439,7 @@ function renderPortal(){
         +`<tr class="ovtot2 occ" ${sy}><td colspan="6">TVA ${esc(ovLab(r.o).toUpperCase())}</td><td class="n" data-psum="v" ${at}></td><td></td></tr>`
         +`<tr class="st ovtot occ" ${sy}><td colspan="6">TOTAL ${esc(ovLab(r.o).toUpperCase())} · ${pv}TTC</td><td class="n" data-psum="c" ${at}></td><td></td></tr>`;
       h=h.slice(0,os)+ovFrameRows(h.slice(os),c.fg);}
-    else{const p=PD.pus[r.id], miss=p==null&&r.q>0&&!PD.marks[r.id];
+    else{const p=PD.pus[r.id], miss=p==null&&r.q>0&&!(r.ar&&isPM(r.ar))&&!PD.marks[r.id];
       h+=`<tr class="${miss?"miss":""}" data-pid="${r.id}"><td class="code">${r.code}</td><td ${pad}>${esc(r.titre)}${desc}</td><td class="n"><input type="text" inputmode="decimal" class="pq${PD.qents[r.id]!=null?" chg":""}" data-pq="${r.id}" value="${fq(pQ(r.id,r.q),PD.units[r.id]||r.u)}" autocomplete="off" aria-label="Quantité de l'entreprise pour ${esc(r.titre)}" title="${PD.qents[r.id]!=null?"Quantité de l'entreprise (BPU : "+fq(r.q,r.u)+")":"Quantité du BPU : modifiable si l'entreprise a chiffré une autre quantité"}"></td><td><input type="text" class="pun${PD.units[r.id]?" chg":""}" data-pun="${r.id}" value="${esc(PD.units[r.id]||r.u)}" autocomplete="off" aria-label="Unité de l'entreprise pour ${esc(r.titre)}" title="${PD.units[r.id]?"Unité de l'entreprise (BPU : "+esc(r.u)+")":"Unité du BPU : modifiable si l'entreprise a changé l'unité"}"></td><td class="n">${fmt(r.tva,r.tva%1?1:0)} %</td>
         <td><input type="text" inputmode="decimal" class="pu" data-ppu="${r.id}" value="${p==null?"":money(p)}" placeholder="0,00 €" autocomplete="off" aria-label="Prix unitaire HT de ${esc(r.titre)}"><span class="mk-bar" data-mkbar="${r.id}">${p==null?mkBar(PD.marks[r.id]):""}</span></td>
         <td class="n" data-pm="${r.id}">${p==null?"":eur2(pQ(r.id,r.q)*p)}</td>
@@ -5471,7 +5472,7 @@ $("#ptBody").addEventListener("input",e=>{
     if(v==="") delete PD.pus[id]; else{PD.pus[id]=Math.round(parseMoney(v)*100)/100;delete PD.marks[id];}
     {const mb=t.closest("td").querySelector("[data-mkbar]");if(mb)mb.innerHTML=PD.pus[id]==null?mkBar(PD.marks[id]):"";}
     const tr=t.closest("tr"), q0=(()=>{let r=0;leaves(ar=>{if(ar.id===id)r=qty(ar);});return r;})(), q=pQ(id,q0);
-    tr.querySelector("[data-pm]").textContent=PD.pus[id]==null?"":eur2(q*PD.pus[id]); tr.classList.toggle("miss",PD.pus[id]==null&&q0>0&&!PD.marks[id]); portalFoot();}
+    tr.querySelector("[data-pm]").textContent=PD.pus[id]==null?"":eur2(q*PD.pus[id]); tr.classList.toggle("miss",PD.pus[id]==null&&q0>0&&!PD.marks[id]&&!pmId(id)); portalFoot();}
   else if(t.dataset.pq||t.dataset.pun){const id=t.dataset.pq||t.dataset.pun, tr=t.closest("tr"); let ar0=null;leaves(ar=>{if(ar.id===id)ar0=ar;}); if(!ar0)return;
     if(t.dataset.pq){const v=t.value.trim(), n=parseMoney(v); if(v===""||!Number.isFinite(n)||Math.abs(n-qty(ar0))<0.0001)delete PD.qents[id]; else PD.qents[id]=n; t.classList.toggle("chg",PD.qents[id]!=null);}
     else{const v=t.value.trim(); if(!v||v.toLowerCase().replace(/\s+/g,"")===String(ar0.u||"").toLowerCase().replace(/\s+/g,""))delete PD.units[id]; else PD.units[id]=v; t.classList.toggle("chg",!!PD.units[id]);}
@@ -5489,7 +5490,7 @@ $("#ptBody").addEventListener("click",async e=>{
   if(!PD) return;
   if(e.target.closest("[data-pclose]")){$("#portalDlg").close();return;}
   {const mk=e.target.closest("[data-pmk]");if(mk){const tr=mk.closest("tr"),id=tr.dataset.pid,k=mk.dataset.pmk;if(PD.marks[id]===k)delete PD.marks[id];else PD.marks[id]=k;
-    tr.querySelector("[data-mkbar]").innerHTML=mkBar(PD.marks[id]);let q=0;leaves(ar=>{if(ar.id===id)q=qty(ar);});tr.classList.toggle("miss",PD.pus[id]==null&&q>0&&!PD.marks[id]);portalFoot();return;}}
+    tr.querySelector("[data-mkbar]").innerHTML=mkBar(PD.marks[id]);let q=0;leaves(ar=>{if(ar.id===id)q=isPM(ar)?0:qty(ar);});tr.classList.toggle("miss",PD.pus[id]==null&&q>0&&!PD.marks[id]);portalFoot();return;}}
   if(e.target.closest("[data-pxl]")){exportBpu(PD.id,docInfoDefault());return;}
   if(e.target.closest("#pSubmit")){
     const en=ents().find(x=>x.id===PD.id), t=portalTotals(); if(!en||(!PD.devis&&!PD.manual)) return;
