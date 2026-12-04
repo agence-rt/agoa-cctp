@@ -861,7 +861,7 @@ select.st-ok{border-color:#2e7d32;background:#E8F5E9;color:#1b5e20;font-weight:6
     <div class="pane">
       <div class="pane-h">
         <div><h2>Entreprises consultées</h2><p id="remise"></p></div>
-        <button class="btn primary" id="entAddBtn">Ajouter des entreprises</button>
+        <span style="display:flex;gap:6px"><button class="btn" id="impBtnC" title="BPU rempli par une entreprise : fichier Excel, ou PDF de l'Excel">Importer une offre (Excel ou PDF)</button><button class="btn primary" id="entAddBtn">Ajouter des entreprises</button></span>
       </div>
       <div id="entAdd" class="ent-add" hidden>
         <label for="entQ">Rechercher dans la base Ragic (Entreprises)</label>
@@ -883,7 +883,7 @@ select.st-ok{border-color:#2e7d32;background:#E8F5E9;color:#1b5e20;font-weight:6
     <div class="pane">
       <div class="pane-h">
         <div><h2>Tableau comparatif des offres</h2><p>Toutes les lignes du BPU, prix unitaires et montants HT de chaque entreprise. Le tableau se modifie sans toucher au CCTP : postes écartés, ordre, lots recomposés.</p></div>
-        <button class="btn" id="impBtn">Importer un BPU complété</button>
+        <button class="btn" id="impBtn">Importer un BPU complété (Excel ou PDF)</button>
       </div>
       <div class="ana-bar" id="anaBar"></div>
       <div class="ana-sum" id="anaSum"></div>
@@ -1023,7 +1023,7 @@ select.st-ok{border-color:#2e7d32;background:#E8F5E9;color:#1b5e20;font-weight:6
   <h3 id="impTitle">Importer un BPU complété</h3>
   <div class="field"><label for="impEnt">Entreprise</label><select id="impEnt"></select></div>
   <div class="field" id="impNameF" hidden><label for="impName">Nom de l'entreprise</label><input type="text" id="impName" autocomplete="off"></div>
-  <div class="field"><label for="impFile">Fichier Excel renseigné par l'entreprise</label><input type="file" id="impFile" accept=".xlsx,.xls,.ods"></div>
+  <div class="field"><label for="impFile">BPU renseigné par l'entreprise : Excel, ou PDF de l'Excel</label><input type="file" id="impFile" accept=".xlsx,.xls,.ods,.pdf"><span class="hint" style="display:block;margin-top:4px">Si l'entreprise n'a renvoyé que le PDF de son BPU, le logiciel le lit et recompose un BPU Excel rempli pour l'analyse.</span></div>
   <div class="imp-sum" id="impSum" hidden></div>
   <div class="dlg-act"><button class="btn" id="impCancel">Annuler</button><button class="btn primary" id="impOk" disabled>Importer l'offre</button></div>
 </dialog>
@@ -1122,7 +1122,7 @@ const $=s=>document.querySelector(s)||(LIBWIN&&!LIBWIN.closed?LIBWIN.document.qu
 /* ---------- État ---------- */
 const KEY="atelier-cctp-v4", OLDKEY="atelier-cctp-364-v3";
 /* ---------- Pont Windows (application installée) : données, fichiers, mises à jour ---------- */
-const APP = {version: "0.127.0", deploiement: 127};
+const APP = {version: "0.128.0", deploiement: 128};
 const AG=window.agoa&&window.agoa.native?window.agoa:null;
 let UI={};
 const baseName=p=>String(p||"").split(/[\\/]/).pop();
@@ -5355,6 +5355,71 @@ async function parseBpuFile(file){
   let missing=0; leaves(ar=>{if(!isPM(ar)&&qty(ar)>0&&pus[ar.id]==null)missing++;});
   return {entreprise,pus,notes,qents,units,total,read:Object.keys(pus).length,missing,unknown,qdiff:Object.keys(qents).length,udiff:Object.keys(units).length};
 }
+/* BPU de l'application reçu en PDF (impression de l'Excel) : lecture des colonnes par leur position, rattachement des lignes aux articles par leur N° (à défaut par leur désignation), puis même résultat qu'un BPU Excel */
+async function parseBpuPdf(file){
+  const pages=await pdfPages(file,0.6);
+  const byCd={},byCdN={},byT={},dupT=new Set(); let total=0;
+  const cdN=c=>String(c||"").trim().replace(/[.)]$/,"").split(/[.\-]/).map(x=>x.replace(/^0+(?=\d)/,"")).join(".");
+  const tN=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+  const pref=new Set();
+  leaves(ar=>{total++;if(ar.code){byCd[ar.code]=ar;byCdN[cdN(ar.code)]=ar;const z=cdN(ar.code).split(".");for(let k=1;k<z.length;k++)pref.add(z.slice(0,k).join("."));}const k=tN(ar.titre);if(k){if(byT[k])dupT.add(k);else byT[k]=ar;}});
+  const nU=x=>String(x==null?"":x).trim().toLowerCase().replace(/\s+/g,"").replace(/m2$/,"m²").replace(/m3$/,"m³");
+  const KEYS=[["qe",/^qt[ée]\.?\s*ent/i],["code",/^n[°o]\.?$/i],["des",/d[ée]signation|libell/i],["q",/^(qt[ée]\.?|quantit[ée]s?)$/i],["u",/^(u|unit[ée]s?)\.?$/i],["tva",/^tva/i],["pu",/^(prix|p\.?\s?u\b)/i],["mt",/^(montant|total)/i],["note",/^(observ|annot)/i],["ref",/^r[ée]f\.?$/i]];
+  const NUMK=["q","u","qe","tva","pu","mt","note"];
+  let hdr=null, entreprise=""; const recs=[]; let cur=null, orphan=null, unknown=0, lines=0;
+  const isHdr=l=>l.ch.some(c=>/d[ée]signation/i.test(c.s))&&l.ch.some(c=>/^(prix|p\.?\s?u\b)/i.test(c.s));
+  const mkHdr=(page,i)=>{const A={};
+    for(let j=i;j<Math.min(page.length,i+3);j++){const l=page[j]; if(j>i&&page[i].y-l.y>26)break;
+      l.ch.forEach(c=>{const k=KEYS.find(([k,re])=>re.test(c.s)&&!A[k]);if(k)A[k[0]]={x:c.x,x2:c.x2,m:c.m};});}
+    const num=NUMK.filter(k=>A[k]).map(k=>({k,...A[k]})).sort((a,b)=>a.m-b.m);
+    return num.length?{A,num,zone:num[0].m,desX:A.des?A.des.x:null}:null;};
+  const put=(r,f,v)=>{if(v==null||v==="")return; if(r[f]==null||r[f]==="")r[f]=v;};
+  pages.forEach(page=>{page.forEach((l,i)=>{
+    if(!entreprise){const k=l.ch.findIndex(c=>/^Entreprise\s*:/i.test(c.s));if(k>=0){let n=l.ch[k].s.replace(/^Entreprise\s*:\s*/i,"").trim();
+        if(!n)n=(l.ch.slice(k+1).find(c=>!/^Remise/i.test(c.s))||{}).s||"";n=n.replace(/\s{2,}Remise.*$/i,"").replace(/[….\s]+$/,"").trim();if(n&&!/^[….]+$/.test(n))entreprise=n;}}
+    if(isHdr(l)){hdr=mkHdr(page,i)||hdr;return;}
+    if(!hdr) return;
+    if(l.ch.some(c=>/^page\s*\d+|remise des offres|^entreprise\s*:|bordereau des prix|^version\s+\d+\s*-|^lot\s+n\s*[°o]/i.test(c.s))) return; // en-têtes et pieds de page
+    if(l.ch.some(c=>c.x2<hdr.zone-1&&/^(sous[-\s]?total|total|montant|tva\b|options? et variantes)/i.test(c.s))){cur=null;orphan=null;return;}
+    if(l.ch.some(c=>KEYS.some(([k,re])=>k!=="des"&&k!=="code"&&re.test(c.s)))&&l.ch.every(c=>c.m>=hdr.zone-4||!/\d/.test(c.s))&&l.ch.length<=4&&!l.ch.some(c=>dvNum(c.s)!=null)) return; // suite d'un en-tête sur deux lignes
+    let code="",des=[],v={};
+    const chs=[]; l.ch.forEach(c=>{ // montant collé à une annotation (« 381,30 €Variante… ») : séparés
+      const m=c.x2>=hdr.zone-1&&c.s.match(/^(-?\d[\d\s\u00a0\u202f.,]*\s?€?)\s*([A-Za-zÀ-ÿ(«"].{2,})$/);
+      if(m&&dvNum(m[1])!=null&&!dvIsUnit(m[2])){const k=(c.x2-c.x)*m[1].length/c.s.length;chs.push({...c,s:m[1].trim(),x2:c.x+k,m:c.x+k/2},{...c,s:m[2].trim(),x:c.x+k+1,m:(c.x+k+c.x2)/2});}
+      else chs.push(c);});
+    chs.forEach(c=>{
+      if(c.x2<hdr.zone-1){ if(!code&&!des.length&&DV_CODE.test(c.s)&&(hdr.desX==null||c.x<hdr.desX-2))code=c.s.replace(/[.)]$/,"");else des.push(c.s);return;}
+      let s=c.s, m=s.match(/^(-?[\d\s  .,]+)\s+([A-Za-zé²³.]{1,8})$/);
+      if(m&&dvIsUnit(m[2])&&hdr.A.u){put(v,"u",m[2]);s=m[1];}
+      if(dvIsUnit(s)&&hdr.A.u){put(v,"u",s);return;}
+      const n=dvNum(s.replace(/%$/,""));
+      if(n==null){if(hdr.A.note&&c.x>(hdr.A.mt?hdr.A.mt.x2:hdr.A.note.x-4))v.note=(v.note?v.note+" ":"")+s;else des.push(s);return;}
+      const col=hdr.num.filter(a=>a.k!=="note"&&a.k!=="u").reduce((b,a)=>a.m<=c.x2+2?a:b,null)||hdr.num.find(a=>a.k!=="note"&&a.k!=="u");
+      if(col)put(v,col.k,n);});
+    const label=des.join(" ").trim(); if(!code&&label){const sp=dvCodeSplit(label);if(sp&&cdN(sp.code)in byCdN){code=sp.code;des=[sp.label];}}
+    const hasV=v.pu!=null||v.mt!=null||v.q!=null||v.qe!=null;
+    let ar=code?(byCd[code]||byCdN[cdN(code)]):null;
+    if(!ar&&!code&&hasV&&label){const k=tN(label);if(byT[k]&&!dupT.has(k))ar=byT[k];}
+    if(ar){lines++;cur={ar,...v};recs.push(cur);
+      if(orphan&&cur.pu==null&&cur.mt==null){["pu","mt","q","qe","u","tva"].forEach(f=>put(cur,f,orphan[f]));}orphan=null;return;}
+    if(code){ if(v.pu!=null&&!pref.has(cdN(code)))unknown++; cur=null;orphan=null;return;} // titre de chapitre ou article inconnu
+    if(!hasV&&!v.u&&!v.note) return;
+    if(cur&&cur.pu==null&&cur.mt==null&&(v.pu!=null||v.mt!=null)){["pu","mt","q","qe","u","tva"].forEach(f=>put(cur,f,v[f]));if(v.note)cur.note=(cur.note?cur.note+" ":"")+v.note;return;}
+    if(cur&&!hasV&&v.note){cur.note=(cur.note?cur.note+" ":"")+v.note;return;}
+    if(hasV&&(v.pu!=null||v.mt!=null))orphan=v;});});
+  if(!hdr) throw new Error("Tableau du BPU introuvable dans ce PDF (colonnes « Désignation » et « Prix unitaire » non reconnues).");
+  const pus={},notes={},qents={},units={};
+  recs.forEach(r=>{const ar=r.ar, q0=qty(ar);
+    const qv=r.qe!=null?r.qe:(r.q!=null?r.q:null);
+    if(qv!=null&&Math.abs(qv-q0)>0.0001&&!(qents[ar.id]!=null))qents[ar.id]=qv;
+    if(r.u&&nU(r.u)!==nU(ar.u)&&!units[ar.id])units[ar.id]=String(r.u).trim();
+    if(r.note&&!notes[ar.id])notes[ar.id]=String(r.note).trim();
+    let pu=r.pu; const qq=qents[ar.id]!=null?qents[ar.id]:q0;
+    if(pu==null&&r.mt!=null&&qq)pu=r.mt/qq;
+    if(pu!=null&&Number.isFinite(pu)&&pu>=0&&pus[ar.id]==null)pus[ar.id]=Math.round(pu*100)/100;});
+  let missing=0; leaves(ar=>{if(!isPM(ar)&&qty(ar)>0&&pus[ar.id]==null)missing++;});
+  return {entreprise,pus,notes,qents,units,total,read:Object.keys(pus).length,missing,unknown,qdiff:Object.keys(qents).length,udiff:Object.keys(units).length,pdf:true,lines};
+}
 /* import d'un BPU complété (analyse ou consultation) */
 let impData=null, impFile=null;
 function openImport(entId){
@@ -5368,11 +5433,14 @@ $("#impCancel").onclick=()=>$("#impDlg").close();
 $("#impFile").addEventListener("change",async e=>{
   const f=e.target.files[0], sum=$("#impSum"); impData=null; impFile=f||null; $("#impOk").disabled=true; if(!f){sum.hidden=true;return;}
   sum.hidden=false; sum.className="imp-sum"; sum.textContent="Lecture du fichier…";
-  try{const d=await parseBpuFile(f); impData=d.read>0?d:null;
+  const isPdf=/\.pdf$/i.test(f.name)||f.type==="application/pdf";
+  if(isPdf) sum.textContent="Lecture du PDF et reconstitution du BPU…";
+  try{const d=isPdf?await parseBpuPdf(f):await parseBpuFile(f); impData=d.read>0?d:null;
     if(d.entreprise){const sel=$("#impEnt"),hit=ents().find(e=>e.nom.trim().toLowerCase()===d.entreprise.toLowerCase());
       if(hit&&sel.value!==hit.id){sel.value=hit.id;$("#impNameF").hidden=true;}
       else if(!hit&&sel.value==="__new"&&!$("#impName").value.trim()){$("#impName").value=d.entreprise;}}
     sum.innerHTML=`<b>${d.read}</b> prix lus sur <b>${d.total}</b> articles chiffrés.${d.missing?` <span style="color:var(--ochre)">${d.missing} prix manquant${d.missing>1?"s":""} (quantité renseignée, prix absent).</span>`:" Tous les prix sont renseignés."}${d.qdiff?` <span style="color:var(--ochre)">${d.qdiff} quantité${d.qdiff>1?"s":""} modifiée${d.qdiff>1?"s":""} par l'entreprise (colonne « Qté ent. ») : l'analyse reste calculée sur vos quantités.</span>`:""}${d.udiff?` <span style="color:var(--ochre)">${d.udiff} unité${d.udiff>1?"s":""} modifiée${d.udiff>1?"s":""} par l'entreprise : elle${d.udiff>1?"s":""} prévaut${d.udiff>1?"ent":""} sur le BPU (quantité de l'entreprise reprise pour ces articles).</span>`:""}${d.unknown?` ${d.unknown} ligne${d.unknown>1?"s":""} ne correspond${d.unknown>1?"ent":""} à aucun article actuel.`:""}`;
+    if(d.pdf)sum.innerHTML=`<div style="margin-bottom:4px">📄 <b>PDF lu</b> : un BPU Excel rempli (<i>${esc(dbxAna({nom:$("#impEnt").value==="__new"?($("#impName").value||d.entreprise||"Entreprise"):((ents().find(x=>x.id===$("#impEnt").value)||{}).nom||"Entreprise")}))}</i>) sera recomposé pour l'analyse${AG&&AG.dbxWrite?" et déposé dans Dropbox avec le PDF d'origine":" et téléchargé"}.</div>`+sum.innerHTML+(d.unknown?` <span style="color:var(--ochre)">${d.unknown} ligne${d.unknown>1?"s":""} chiffrée${d.unknown>1?"s":""} non rattachée${d.unknown>1?"s":""} à un article du BPU actuel.</span>`:"")+`<div class="hint" style="margin-top:4px">Lecture automatique d'un PDF : contrôlez les prix dans le tableau d'analyse (modifiables directement).</div>`;
     $("#impOk").disabled=d.read===0;
     if(d.read===0){sum.className="imp-sum err";sum.textContent="Aucun prix n'a pu être lu dans ce fichier.";}
   }catch(err){sum.className="imp-sum err";sum.textContent=err.message||"Fichier illisible.";}
@@ -5383,10 +5451,15 @@ $("#impOk").onclick=()=>{
   else en=ents().find(e=>e.id===$("#impEnt").value);
   if(!en) return; registerOffer(en,impData); $("#impDlg").close();
   if(state.view==="analyse")renderAnalyse(); else renderConsult();
-  toast(`Offre de ${en.nom} importée : l'analyse est à jour`);
-  if(AG&&AG.dbxWrite){bpuBytes(en).then(b=>depositFiles(en,[{name:dbxAna(en),bytes:b}])).catch(err=>console.error(err));}
+  toast(`Offre de ${en.nom} importée${impData.pdf?" depuis le PDF":""} : l'analyse est à jour`);
+  if(impData.pdf){const src=impFile;
+    bpuBytes(en).then(async b=>{
+      if(AG&&AG.dbxWrite){const fl=[{name:dbxAna(en),bytes:b}];try{if(src)fl.push({name:dbxFile(en,"BPU")+"_entreprise.pdf",bytes:new Uint8Array(await src.arrayBuffer())});}catch(e){}depositFiles(en,fl);}
+      else saveXlsx(b,dbxAna(en),"BPU recomposé");}).catch(err=>{console.error(err);toast("Le BPU Excel n'a pas pu être recomposé : "+(err&&err.message||"erreur"));});
+  }else if(AG&&AG.dbxWrite){bpuBytes(en).then(b=>depositFiles(en,[{name:dbxAna(en),bytes:b}])).catch(err=>console.error(err));}
 };
 $("#impBtn").onclick=()=>openImport(null);
+$("#impBtnC").onclick=()=>openImport(null);
 $("#expBpuBtn").onclick=()=>exportBpu(null);
 $("#expBpuDesc").onclick=()=>exportBpu(null,undefined,{desc:true});
 {let tm;$("#dbxPath").addEventListener("input",e=>{state.dropbox=e.target.value;save();clearTimeout(tm);tm=setTimeout(dbxStatus,500);});}
@@ -5526,7 +5599,10 @@ function loadPdfJs(){
 const DV_CODE=/^[A-Za-z]?\d{1,3}(?:[.\-]\d{1,3}){0,5}[.)]?$/;
 const dvNum=v=>{if(typeof v==="number")return Number.isFinite(v)?v:null;if(v==null)return null;
   let s=String(v).replace(/[\s  €]|eur/gi,"").replace(/%$/,"");if(!/^-?[\d.,]+$/.test(s))return null;
-  if(s.includes(",")&&s.includes("."))s=s.replace(/\./g,"");s=s.replace(",",".");const n=parseFloat(s);return Number.isFinite(n)?n:null;};
+  if(s.includes(",")&&s.includes(".")){const dec=s.lastIndexOf(",")>s.lastIndexOf(".")?",":".";s=s.split(dec==","?".":",").join("");} // le dernier séparateur est la décimale (1.234,56 ou 1,234.56)
+  else if(/^-?\d{1,3}(\.\d{3}){2,}$/.test(s))s=s.replace(/\./g,"");
+  else if(/^-?\d{1,3}(,\d{3}){2,}$/.test(s))s=s.replace(/,/g,"");
+  s=s.replace(",",".");const n=parseFloat(s);return Number.isFinite(n)?n:null;};
 const DV_UNITS={"m2":"m²","m²":"m²","ml":"ml","m":"ml","ml.":"ml","m3":"m³","m³":"m³","u":"u","un":"u","unité":"u","unite":"u","ens":"ens","ens.":"ens","ensemble":"ens","ft":"ft","fft":"ft","fg":"ft","forfait":"ft","f":"ft","mois":"mois","kg":"kg","pm":"PM","p.m":"PM","p.m.":"PM","pour mémoire":"PM","pour memoire":"PM"};
 const dvUnit=u=>{const k=String(u||"").trim().toLowerCase();return k?(DV_UNITS[k]||(k.length<=5?k:"")):"";};
 const dvIsUnit=s=>/^(u|un|unité|ens\.?|ensemble|ft|fft|fg|f|forfait|ml\.?|m|m2|m²|m3|m³|mois|kg|h|j)$/i.test(String(s).trim());
@@ -5536,9 +5612,9 @@ const dvSkip=l=>/^(sous[-\s]?total|total|tva\b|montant\s+(total|ht|ttc)|net\s+à
 function dvCodeSplit(label){const m=String(label).match(/^\s*([A-Za-z]?\d{1,3}(?:[.\-]\d{1,3}){0,5})([.)\-–]?)\s+(\S.*)$/);
   if(!m)return null; if(m[1].includes(".")||m[2]||/^[A-ZÀ-Ý]/.test(m[3]))return{code:m[1],label:m[3].trim()}; return null;}
 /* --- lignes d'un PDF --- */
-async function pdfEntries(file){
+async function pdfPages(file,gap){
   const L=await loadPdfJs(); const doc=await L.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
-  const pages=[];
+  const pages=[]; gap=gap==null?6:gap;
   for(let p=1;p<=doc.numPages;p++){
     const tc=await (await doc.getPage(p)).getTextContent();
     const its=tc.items.filter(i=>i.str&&i.str.trim()!=="").map(i=>({x:i.transform[4],y:i.transform[5],w:i.width,h:i.height||8,s:i.str}));
@@ -5546,11 +5622,15 @@ async function pdfEntries(file){
     its.forEach(it=>{const l=lines.find(l=>Math.abs(l.y-it.y)<=Math.max(2,it.h*0.35));if(l)l.its.push(it);else lines.push({y:it.y,its:[it]});});
     lines.sort((a,b)=>b.y-a.y);
     lines.forEach(l=>{l.its.sort((a,b)=>a.x-b.x);const ch=[];
-      l.its.forEach(it=>{const c=ch[ch.length-1];if(c&&it.x-c.x2<6){c.s+=(it.x-c.x2>1.2&&!/\s$/.test(c.s)&&!/^\s/.test(it.s)?" ":"")+it.s;c.x2=it.x+it.w;}else ch.push({x:it.x,x2:it.x+it.w,s:it.s});});
+      l.its.forEach(it=>{const c=ch[ch.length-1];if(c&&it.x-c.x2<gap){c.s+=(it.x-c.x2>1.2&&!/\s$/.test(c.s)&&!/^\s/.test(it.s)?" ":"")+it.s;c.x2=it.x+it.w;}else ch.push({x:it.x,x2:it.x+it.w,s:it.s});});
       ch.forEach(c=>{c.s=c.s.replace(/\s+/g," ").trim();c.m=(c.x+c.x2)/2;});l.ch=ch.filter(c=>c.s);l.txt=l.ch.map(c=>c.s).join(" ");});
     pages.push(lines.filter(l=>l.ch.length));
   }
   if(!pages.some(p=>p.length)) throw new Error("Ce PDF ne contient pas de texte (document scanné) : l'import n'est pas possible.");
+  return pages;
+}
+async function pdfEntries(file){
+  const pages=await pdfPages(file);
   // lignes répétées sur chaque page (en-têtes, pieds de page) : ignorées
   const cnt={}; pages.forEach(p=>new Set(p.map(l=>l.txt.replace(/\d+/g,"#"))).forEach(t=>cnt[t]=(cnt[t]||0)+1));
   const rep=t=>pages.length>=3&&cnt[t]>=pages.length-1;

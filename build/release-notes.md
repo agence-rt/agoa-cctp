@@ -1,1 +1,1 @@
-Déploiement n°127 — Unité PM : plus aucune alerte de prix ou quantité manquants dans l'analyse, la synthèse (lettre, exports) et le portail entreprise
+Déploiement n°128 — Consultation : import d'une offre en PDF (impression du BPU Excel), lecture automatique des prix, quantités, unités et annotations, et recomposition d'un BPU Excel rempli pour l'analyse, déposé dans Dropbox avec le PDF d'origine
