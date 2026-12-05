@@ -127,7 +127,7 @@ async function ragic(tool, input) {
     const j = await ragicGet(`${base}?api&v=3&limit=${input.count || 50}${whereParams(input.filters)}`, key);
     return { records: toList(j).map(x => ({ record_id: x.id, record: x.rec })) };
   }
-  if (tool === "get_consulted" || tool === "add_consulted") {
+  if (tool === "get_consulted" || tool === "add_consulted" || tool === "remove_consulted") {
     /* Liste des entreprises consultées d'une fiche OPERATION = sous-tableau 1001652 (colonne Entreprises) + champ à sélection multiple « AO AGOA » (1003238) */
     const FID = "1003238", id = input.record_id;
     if (!id) throw new Error("[tool_error] Fiche manquante");
@@ -136,16 +136,16 @@ async function ragic(tool, input) {
       const jn = await ragicGet(`${base}/${id}?api&v=3`, key), rn = jn[String(id)] || Object.values(jn)[0] || {};
       const je = await ragicGet(`${base}/${id}?api&v=3&naming=EID`, key), re = je[String(id)] || Object.values(je)[0] || {};
       const rows = Object.values(rn._subtable_1001652 || {}).filter(x => x && typeof x === "object")
-        .map(x => ({ nom: String(x.Entreprises || "").trim(), adresse: String(x.Adresse || ""), email: String(x.Email || "") })).filter(x => x.nom);
-      return { rows, list: arr(re[FID]) };
+        .map(x => ({ nom: String(x.Entreprises || "").trim(), adresse: String(x.Adresse || ""), email: String(x.Email || ""), rid: x._ragicId })).filter(x => x.nom);
+      return { rows, list: arr(re[FID]), eid: re["_subtable_1001652"] || {} };
     };
     const low = a => new Set(a.map(x => x.toLowerCase()));
     const cur = await read();
-    if (tool === "get_consulted") return cur;
-    const nom = String(input.nom || "").trim();
+    if (tool === "get_consulted") return { rows: cur.rows, list: cur.list };
+    const nom = String(input.nom || "").trim(), excl = low((input.exclude || []).map(x => String(x)));
     const have = low(cur.list), out = [...cur.list];
-    for (const n of [...cur.rows.map(r => r.nom), nom]) if (n && !have.has(n.toLowerCase())) { have.add(n.toLowerCase()); out.push(n); }
-    if (out.length === cur.list.length) return { added: false, exists: true };
+    if (tool === "add_consulted") for (const n of [...cur.rows.map(r => r.nom), nom]) if (n && !have.has(n.toLowerCase()) && (n === nom || !excl.has(n.toLowerCase()))) { have.add(n.toLowerCase()); out.push(n); }
+    if (tool === "add_consulted" && out.length === cur.list.length) return { added: false, exists: true };
     const post = async body => {
       let r;
       let url = `${base}/${id}?api&v=3&APIKey=` + encodeURIComponent(String(key).replace(/[^A-Za-z0-9+\/=_-]/g, "")), hops = "";
@@ -163,6 +163,27 @@ async function ragic(tool, input) {
       return ((t && t.status ? t.status + " " + (t.msg || "") : "réponse " + r.status + (t ? " JSON " + Object.keys(t).slice(0, 4).join("/") : " " + txt.replace(/\s+/g, " ").slice(0, 40))) + hops).slice(0, 160);
     };
     const ok = async () => { const c = await read(); const h = low(c.list); return (nom ? h.has(nom.toLowerCase()) : out.every(n => h.has(n.toLowerCase()))); };
+    if (tool === "remove_consulted") {
+      if (!nom) throw new Error("[tool_error] Nom manquant");
+      const k = nom.toLowerCase(), keep = cur.list.filter(n => n.toLowerCase() !== k);
+      if (keep.length !== cur.list.length) {
+        let done = false, last2 = "";
+        for (const body of [keep.length ? keep.map(n => FID + "=" + encodeURIComponent(n)).join("&") : FID + "=", FID + "=" + encodeURIComponent(keep.join(","))]) {
+          last2 = await post(body); await new Promise(r => setTimeout(r, 800));
+          if (!low((await read()).list).has(k)) { done = true; break; }
+        }
+        if (!done) throw new Error("[tool_error] Ragic n'a pas retiré « " + nom + " » du champ " + FID + " (" + last2 + ")");
+      }
+      // ligne du tableau : on vide ses cellules (Ragic supprime alors la ligne) ; sinon elle est signalée
+      let tableLeft = false;
+      const rws = cur.rows.filter(r => r.nom.toLowerCase() === k && r.rid != null);
+      if (rws.length) {
+        const body = rws.flatMap(r => Object.keys(cur.eid[r.rid] || {}).filter(x => /^\d+$/.test(x)).map(c => `${c}_${r.rid}=`)).join("&");
+        if (body) { try { await post(body); await new Promise(r => setTimeout(r, 800)); } catch {} }
+        tableLeft = (await read()).rows.some(r => r.nom.toLowerCase() === k);
+      }
+      return { removed: true, tableLeft };
+    }
     let last = "";
     // 1) une valeur par entrée (champ répété), 2) valeurs séparées par des virgules
     for (const body of [out.map(n => FID + "=" + encodeURIComponent(n)).join("&"), FID + "=" + encodeURIComponent(out.join(","))]) {

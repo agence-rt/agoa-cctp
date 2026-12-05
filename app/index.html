@@ -1135,7 +1135,7 @@ const $=s=>document.querySelector(s)||(LIBWIN&&!LIBWIN.closed?LIBWIN.document.qu
 /* ---------- État ---------- */
 const KEY="atelier-cctp-v4", OLDKEY="atelier-cctp-364-v3";
 /* ---------- Pont Windows (application installée) : données, fichiers, mises à jour ---------- */
-const APP = {version: "0.134.0", deploiement: 134};
+const APP = {version: "0.135.0", deploiement: 135};
 const AG=window.agoa&&window.agoa.native?window.agoa:null;
 let UI={};
 const baseName=p=>String(p||"").split(/[\\/]/).pop();
@@ -3977,7 +3977,7 @@ $("#entTable").addEventListener("change",e=>{const c=e.target.closest("[data-ent
 $("#entTable").addEventListener("input",e=>{const s=e.target.closest("[data-entst]");if(s){const en=ents()[+s.dataset.entst];if(en.statut!==s.value)histAdd(en,"État : "+s.value);en.statut=s.value;save();s.classList.toggle("st-ok",hasOffer(en)||en.statut==="Offre reçue");}});
 $("#entTable").addEventListener("click",async e=>{const b=e.target.closest("[data-delent]");if(!b)return;const en=ents()[+b.dataset.delent];
   if(await ask(`Retirer <b>${esc(en.nom)}</b> de la liste des entreprises consultées ?${hasOffer(en)?"<br><span class=\"hint\">Son offre ne sera plus prise en compte dans l'analyse.</span>":""}`,"Retirer",true)){
-    state.ents=ents().filter(x=>x!==en);(state.rgRemoved=state.rgRemoved||[]).push(String(en.nom).trim().toLowerCase());if(state.retenue===en.id)state.retenue=null;save();renderConsult();toast(`${en.nom} retirée de la consultation`);}});
+    state.ents=ents().filter(x=>x!==en);(state.rgRemoved=state.rgRemoved||[]).push(String(en.nom).trim().toLowerCase());if(state.retenue===en.id)state.retenue=null;save();renderConsult();toast(`${en.nom} retirée de la consultation`);ragicRemoveEnt(en.nom);}});
 $("#entTable").addEventListener("click",e=>{const b=e.target.closest("[data-entren]");if(!b)return;const en=ents()[+b.dataset.entren],nm=b.parentNode.querySelector(".entnm");
   const inp=document.createElement("input");inp.type="text";inp.value=en.nom;inp.style.cssText="width:70%;font-weight:600";nm.replaceWith(inp);b.remove();inp.focus();inp.select();let done=false;
   const ok=v=>{if(done)return;done=true;v=inp.value.trim();if(v&&v!==en.nom){histAdd(en,"Renommée : "+en.nom+" → "+v);en.nom=v;save();}renderConsult();};
@@ -4028,8 +4028,16 @@ async function ragicPushEnt(nom,extra){
   try{
     const id=await ragicOpId();
     if(!id){toast("Fiche OPERATION introuvable dans Ragic pour ce code travaux : la liste Ragic n'a pas été mise à jour.",null,8000);return;}
-    const r=await rgCall("add_consulted",Object.assign({apname:RAGIC.apname,sheet_id:RAGIC.sheet,record_id:id,nom},extra||{}));
+    const r=await rgCall("add_consulted",Object.assign({apname:RAGIC.apname,sheet_id:RAGIC.sheet,record_id:id,nom},extra||{}));state.rgRemoved=(state.rgRemoved||[]).filter(x=>x!==String(nom).trim().toLowerCase());
     toast(r&&r.exists?`${nom} figure déjà dans la fiche Ragic`:`Fiche OPERATION Ragic mise à jour : ${nom}`,"ok");
+  }catch(e){toast("Fiche Ragic non mise à jour : "+rgErr(e).replace(/<[^>]+>/g,""),null,9000);}
+}
+async function ragicRemoveEnt(nom){
+  if(!AG||!nom) return;
+  try{
+    const id=await ragicOpId(); if(!id) return;
+    const r=await rgCall("remove_consulted",{apname:RAGIC.apname,sheet_id:RAGIC.sheet,record_id:id,nom});
+    toast(r&&r.tableLeft?`${nom} retirée du champ AO AGOA, mais sa ligne reste dans le tableau de la fiche Ragic : à supprimer dans Ragic`:`${nom} retirée de la fiche OPERATION Ragic`,r&&r.tableLeft?null:"ok",r&&r.tableLeft?10000:undefined);
   }catch(e){toast("Fiche Ragic non mise à jour : "+rgErr(e).replace(/<[^>]+>/g,""),null,9000);}
 }
 const rgSynced=new Set();
@@ -4042,7 +4050,7 @@ async function ragicLoadEnts(manual){
     let rows=[],list=[];
     if(AG){const c=await rgCall("get_consulted",{apname:RAGIC.apname,sheet_id:RAGIC.sheet,record_id:id});rows=c.rows||[];list=c.list||[];
       /* le champ « AO AGOA » reprend aussi les entreprises du tableau : complété en silence si besoin */
-      const L=new Set(list.map(x=>x.toLowerCase())); if(rows.some(r=>!L.has(r.nom.toLowerCase()))) rgCall("add_consulted",{apname:RAGIC.apname,sheet_id:RAGIC.sheet,record_id:id}).catch(()=>{});}
+      const L=new Set(list.map(x=>x.toLowerCase())); if(rows.some(r=>!L.has(r.nom.toLowerCase()))) rgCall("add_consulted",{apname:RAGIC.apname,sheet_id:RAGIC.sheet,record_id:id,exclude:state.rgRemoved||[]}).catch(()=>{});}
     else{const p=await rgCall("get_records",{apname:RAGIC.apname,sheet_id:RAGIC.sheet,record_id:id});
       const rec=(p&&p.records&&p.records[0]&&p.records[0].record)||{};
       rows=Object.values(rec._subtable_1001652||{}).filter(x=>x&&typeof x==="object").map(x=>({nom:String(x.Entreprises||"").trim(),adresse:String(x.Adresse||""),email:String(x.Email||"")}));}
