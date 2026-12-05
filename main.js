@@ -127,57 +127,45 @@ async function ragic(tool, input) {
     const j = await ragicGet(`${base}?api&v=3&limit=${input.count || 50}${whereParams(input.filters)}`, key);
     return { records: toList(j).map(x => ({ record_id: x.id, record: x.rec })) };
   }
-  if (tool === "add_consulted") {   // ajoute une ligne (entreprise consultée) au sous-tableau de la fiche OPERATION
-    const id = input.record_id, nom = String(input.nom || "").trim();
-    if (!id || !nom) throw new Error("[tool_error] Fiche ou nom manquant");
-    const readRows = async () => { const j = await ragicGet(`${base}/${id}?api&v=3`, key); const rec = j[String(id)] || Object.values(j)[0] || {}; return Object.values(rec._subtable_1001652 || {}).filter(x => x && typeof x === "object"); };
-    const names = rows => rows.map(r => String(r.Entreprises || "").trim().toLowerCase());
-    const before = await readRows();
-    if (names(before).includes(nom.toLowerCase())) return { added: false, exists: true };
-    // identifiant réel de la colonne « Entreprises » : lecture de la fiche avec les identifiants de champ (naming=EID), à défaut du schéma, à défaut 1001646
-    let col = "1001646", sub = "1001652", diag = "", cols = [];
-    try {
+  if (tool === "get_consulted" || tool === "add_consulted") {
+    /* Liste des entreprises consultées d'une fiche OPERATION = sous-tableau 1001652 (colonne Entreprises) + champ à sélection multiple « AO AGOA » (1003238) */
+    const FID = "1003238", id = input.record_id;
+    if (!id) throw new Error("[tool_error] Fiche manquante");
+    const arr = v => Array.isArray(v) ? v.map(x => String(x).trim()).filter(Boolean) : String(v == null ? "" : v).split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
+    const read = async () => {
+      const jn = await ragicGet(`${base}/${id}?api&v=3`, key), rn = jn[String(id)] || Object.values(jn)[0] || {};
       const je = await ragicGet(`${base}/${id}?api&v=3&naming=EID`, key), re = je[String(id)] || Object.values(je)[0] || {};
-      const sk = Object.keys(re).find(k => /^_subtable_/.test(k) && Object.values(re[k] || {}).some(r => Object.values(r).some(v => before.length && String(v) === String(before[0].Entreprises))));
-      if (sk) {
-        sub = sk.replace("_subtable_", "");
-        const row = Object.values(re[sk]).find(r => Object.values(r).some(v => String(v) === String(before[0].Entreprises)));
-        const k = Object.keys(row).find(x => /^\d+$/.test(x) && String(row[x]) === String(before[0].Entreprises));
-        if (k) col = k;
-        cols = Object.keys(row).filter(x => /^\d+$/.test(x));
-        diag = " [sous-tableau " + sub + ", colonnes " + Object.keys(row).filter(x => /^\d+$/.test(x)).join("/") + "]";
-      }
-    } catch {}
-    if (!diag) { try {
-      const sc = await ragicGet(`${base}/metadata/schema?api`, key);
-      for (const st of sc.subtables || []) { const f = (st.fields || []).find(x => /^entreprises?$/i.test(String(x.fieldName || "").trim())); if (f) { col = String(f.fieldId); sub = String(st.subtableKey); break; } }
-    } catch {} }
-    const post = async (body, json) => {
+      const rows = Object.values(rn._subtable_1001652 || {}).filter(x => x && typeof x === "object")
+        .map(x => ({ nom: String(x.Entreprises || "").trim(), adresse: String(x.Adresse || ""), email: String(x.Email || "") })).filter(x => x.nom);
+      return { rows, list: arr(re[FID]) };
+    };
+    const low = a => new Set(a.map(x => x.toLowerCase()));
+    const cur = await read();
+    if (tool === "get_consulted") return cur;
+    const nom = String(input.nom || "").trim();
+    const have = low(cur.list), out = [...cur.list];
+    for (const n of [...cur.rows.map(r => r.nom), nom]) if (n && !have.has(n.toLowerCase())) { have.add(n.toLowerCase()); out.push(n); }
+    if (out.length === cur.list.length) return { added: false, exists: true };
+    const post = async body => {
       let r;
       try {
-        r = await fetch(`${base}/${id}?api&v=3&doLinkLoad=true&doFormula=true&APIKey=` + encodeURIComponent(String(key).replace(/[^A-Za-z0-9+\/=_-]/g, "")),
-          { method: "POST", headers: { "Content-Type": json ? "application/json" : "application/x-www-form-urlencoded" }, body });
+        r = await fetch(`${base}/${id}?api&v=3&APIKey=` + encodeURIComponent(String(key).replace(/[^A-Za-z0-9+\/=_-]/g, "")),
+          { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body });
       } catch (e) { throw new Error("[network] " + e.message); }
       const txt = await r.text(); let t = null; try { t = JSON.parse(txt); } catch {}
       if (r.status === 401 || r.status === 403) throw new Error("[auth] Écriture refusée par Ragic (clé API en lecture seule ?)");
       if (!r.ok || (t && t.status === "ERROR")) throw new Error("[tool_error] Ragic : " + ((t && (t.msg || t.message)) || "HTTP " + r.status + " " + txt.slice(0, 120)));
-      return (t && t.status ? t.status + " " + (t.msg || "") : "réponse " + r.status + " " + txt.replace(/\s+/g, " ").slice(0, 60)).slice(0, 110);
+      return (t && t.status ? t.status + " " + (t.msg || "") : "réponse " + r.status).slice(0, 80);
     };
-    // ligne complète (les colonnes Adresse, E-mail… sont normalement chargées depuis la fiche Entreprises : on les envoie aussi)
-    const ids = cols.length >= 6 ? cols : [col];
-    const adr = String(input.adresse || ""), mail = String(input.email || "");
-    const vals = [nom, "No", "", adr, mail, adr ? nom + ", " + adr : nom];
-    const full = ids.map((c, i) => `${c}_-1=` + encodeURIComponent(vals[i] == null ? "" : vals[i])).join("&");
-    const jrow = Object.fromEntries(ids.map((c, i) => [c, vals[i] == null ? "" : vals[i]]));
-    const tries = [[full, false], [`${col}_-1=` + encodeURIComponent(nom), false], [JSON.stringify({ ["_subtable_" + sub]: { "-1": jrow } }), true]];
+    const ok = async () => { const c = await read(); const h = low(c.list); return (nom ? h.has(nom.toLowerCase()) : out.every(n => h.has(n.toLowerCase()))); };
     let last = "";
-    for (const [body, json] of tries) {
-      last = await post(body, json);
+    // 1) une valeur par entrée (champ répété), 2) valeurs séparées par des virgules
+    for (const body of [out.map(n => FID + "=" + encodeURIComponent(n)).join("&"), FID + "=" + encodeURIComponent(out.join(","))]) {
+      last = await post(body);
       await new Promise(r => setTimeout(r, 800));
-      const after = await readRows();
-      if (after.length > before.length || names(after).includes(nom.toLowerCase())) return { added: true, col };
+      if (await ok()) return { added: true, list: out.length };
     }
-    throw new Error("[tool_error] Ragic a répondu sans créer la ligne (colonne " + col + ", " + last + ")" + diag);
+    throw new Error("[tool_error] Ragic n'a pas enregistré « " + (nom || "la liste") + " » dans le champ " + FID + " (" + last + "). Cette entreprise existe-t-elle dans la base Entreprises (liste de choix) ?");
   }
   throw new Error("[tool_error] Outil inconnu : " + tool);
 }

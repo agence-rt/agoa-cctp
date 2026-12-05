@@ -1,5 +1,6 @@
 # Déploiements AGOA CCTP
 
+- **n°133** — v0.133.0 — 2026-12-05 — Ragic : les entreprises consultées sont écrites dans le champ à sélection multiple AO AGOA (1003238), complété avec celles du tableau ; lecture des deux sources
 - **n°132** — v0.132.0 — 2026-12-05 — Ragic : ajout d'une entreprise consultée : envoi de la ligne complète (adresse, e-mail), trois essais et réponse Ragic dans le message
 - **n°131** — v0.131.0 — 2026-12-05 — Ragic : ajout d'une entreprise consultée : colonne et sous-tableau détectés dans la fiche (identifiants de champ), second essai en JSON
 - **n°130** — v0.130.0 — 2026-12-05 — Ragic : ajout d'une entreprise consultée : colonne détectée via le schéma, vérification de la ligne créée et message d'erreur détaillé

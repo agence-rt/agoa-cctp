@@ -1135,7 +1135,7 @@ const $=s=>document.querySelector(s)||(LIBWIN&&!LIBWIN.closed?LIBWIN.document.qu
 /* ---------- État ---------- */
 const KEY="atelier-cctp-v4", OLDKEY="atelier-cctp-364-v3";
 /* ---------- Pont Windows (application installée) : données, fichiers, mises à jour ---------- */
-const APP = {version: "0.132.0", deploiement: 132};
+const APP = {version: "0.133.0", deploiement: 133};
 const AG=window.agoa&&window.agoa.native?window.agoa:null;
 let UI={};
 const baseName=p=>String(p||"").split(/[\\/]/).pop();
@@ -4015,7 +4015,7 @@ $("#entRes").addEventListener("click",e=>{
   save(); renderConsult(); b.disabled=true; b.textContent="Déjà ajoutée"; b.classList.remove("primary"); toast(`${r.Nom} ajoutée à la consultation`);
   ragicPushEnt(r.Nom||"",{adresse:r.Adresse||"",email:r["E-mail"]||r["E-mail contact"]||r["E-mail gérant"]||""});
 });
-/* ---------- Liste des entreprises consultées : lecture / écriture de la fiche OPERATION (sous-tableau 1001652, colonne Entreprises 1001646) ---------- */
+/* ---------- Liste des entreprises consultées : lecture / écriture de la fiche OPERATION (sous-tableau 1001652 + champ à sélection multiple « AO AGOA » 1003238) ---------- */
 async function ragicOpId(){
   if(state.op.ragicId) return state.op.ragicId;
   const ref=String(state.op.ref||"").trim(); if(!ref) return null;
@@ -4039,14 +4039,19 @@ async function ragicLoadEnts(manual){
   rgSynced.add(state.id);
   try{
     const id=await ragicOpId(); if(!id){if(manual)toast("Fiche OPERATION introuvable dans Ragic pour ce code travaux.");return;}
-    const p=await rgCall("get_records",{apname:RAGIC.apname,sheet_id:RAGIC.sheet,record_id:id});
-    const rec=(p&&p.records&&p.records[0]&&p.records[0].record)||{};
-    const rows=Object.values(rec._subtable_1001652||{}).filter(x=>x&&typeof x==="object");
+    let rows=[],list=[];
+    if(AG){const c=await rgCall("get_consulted",{apname:RAGIC.apname,sheet_id:RAGIC.sheet,record_id:id});rows=c.rows||[];list=c.list||[];
+      /* le champ « AO AGOA » reprend aussi les entreprises du tableau : complété en silence si besoin */
+      const L=new Set(list.map(x=>x.toLowerCase())); if(rows.some(r=>!L.has(r.nom.toLowerCase()))) rgCall("add_consulted",{apname:RAGIC.apname,sheet_id:RAGIC.sheet,record_id:id}).catch(()=>{});}
+    else{const p=await rgCall("get_records",{apname:RAGIC.apname,sheet_id:RAGIC.sheet,record_id:id});
+      const rec=(p&&p.records&&p.records[0]&&p.records[0].record)||{};
+      rows=Object.values(rec._subtable_1001652||{}).filter(x=>x&&typeof x==="object").map(x=>({nom:String(x.Entreprises||"").trim(),adresse:String(x.Adresse||""),email:String(x.Email||"")}));}
+    const seen=new Set(rows.map(r=>r.nom.toLowerCase())); list.forEach(n=>{if(!seen.has(n.toLowerCase())){seen.add(n.toLowerCase());rows.push({nom:n,adresse:"",email:""});}});
     const have=new Set(ents().map(e=>String(e.nom).trim().toLowerCase())), gone=new Set(state.rgRemoved||[]);
     let n=0;
-    rows.forEach(x=>{const nom=String(x.Entreprises||"").trim(); if(!nom) return; const k=nom.toLowerCase();
+    rows.forEach(x=>{const nom=String(x.nom||"").trim(); if(!nom) return; const k=nom.toLowerCase();
       if(have.has(k)||(gone.has(k)&&!manual)) return; have.add(k);
-      ents().push({id:"e"+nid(),nom,adresse:String(x.Adresse||""),email:String(x.Email||""),tel:"",travaux:[],statut:"À consulter",base:null,ragicId:null,fromOp:true}); n++;});
+      ents().push({id:"e"+nid(),nom,adresse:String(x.adresse||""),email:String(x.email||""),tel:"",travaux:[],statut:"À consulter",base:null,ragicId:null,fromOp:true}); n++;});
     if(n){save();renderConsult();toast(`${n} entreprise${n>1?"s":""} reprise${n>1?"s":""} de la fiche OPERATION Ragic`,"ok");}
     else if(manual)toast("Fiche Ragic relue : aucune nouvelle entreprise.");
   }catch(e){if(manual)toast(rgErr(e).replace(/<[^>]+>/g,""),null,8000);}
