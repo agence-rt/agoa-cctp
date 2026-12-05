@@ -148,14 +148,19 @@ async function ragic(tool, input) {
     if (out.length === cur.list.length) return { added: false, exists: true };
     const post = async body => {
       let r;
+      let url = `${base}/${id}?api&v=3&APIKey=` + encodeURIComponent(String(key).replace(/[^A-Za-z0-9+\/=_-]/g, "")), hops = "";
       try {
-        r = await fetch(`${base}/${id}?api&v=3&APIKey=` + encodeURIComponent(String(key).replace(/[^A-Za-z0-9+\/=_-]/g, "")),
-          { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body });
+        for (let i = 0; i < 4; i++) {   // une redirection transformerait le POST en lecture : on la suit en conservant la méthode et le corps
+          r = await fetch(url, { method: "POST", redirect: "manual", headers: { "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json" }, body });
+          const loc = r.headers.get("location");
+          if (r.status >= 300 && r.status < 400 && loc) { url = new URL(loc, url).toString(); hops += " →" + r.status + " " + new URL(url).host + new URL(url).pathname; continue; }
+          break;
+        }
       } catch (e) { throw new Error("[network] " + e.message); }
       const txt = await r.text(); let t = null; try { t = JSON.parse(txt); } catch {}
       if (r.status === 401 || r.status === 403) throw new Error("[auth] Écriture refusée par Ragic (clé API en lecture seule ?)");
       if (!r.ok || (t && t.status === "ERROR")) throw new Error("[tool_error] Ragic : " + ((t && (t.msg || t.message)) || "HTTP " + r.status + " " + txt.slice(0, 120)));
-      return (t && t.status ? t.status + " " + (t.msg || "") : "réponse " + r.status).slice(0, 80);
+      return ((t && t.status ? t.status + " " + (t.msg || "") : "réponse " + r.status + (t ? " JSON " + Object.keys(t).slice(0, 4).join("/") : " " + txt.replace(/\s+/g, " ").slice(0, 40))) + hops).slice(0, 160);
     };
     const ok = async () => { const c = await read(); const h = low(c.list); return (nom ? h.has(nom.toLowerCase()) : out.every(n => h.has(n.toLowerCase()))); };
     let last = "";

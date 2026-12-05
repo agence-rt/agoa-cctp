@@ -1,1 +1,1 @@
-Déploiement n°133 — Ragic : les entreprises consultées sont écrites dans le champ à sélection multiple AO AGOA (1003238), complété avec celles du tableau ; lecture des deux sources
+Déploiement n°134 — Ragic : écriture : suivi des redirections et diagnostic détaillé de la réponse
