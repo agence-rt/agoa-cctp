@@ -1,5 +1,6 @@
 # Déploiements AGOA CCTP
 
+- **n°131** — v0.131.0 — 2026-12-05 — Ragic : ajout d'une entreprise consultée : colonne et sous-tableau détectés dans la fiche (identifiants de champ), second essai en JSON
 - **n°130** — v0.130.0 — 2026-12-05 — Ragic : ajout d'une entreprise consultée : colonne détectée via le schéma, vérification de la ligne créée et message d'erreur détaillé
 - **n°129** — v0.129.0 — 2026-12-05 — Onglet Masquer à droite, Générer le DCE (Dropbox), entreprises consultées liées à Ragic (lecture, recherche dès 2 lettres, mise à jour)
 - **n°128** — v0.128.0 — 2026-12-04 — Consultation : import d'une offre en PDF (impression du BPU Excel), lecture automatique des prix, quantités, unités et annotations, et recomposition d'un BPU Excel rempli pour l'analyse, déposé dans Dropbox avec le PDF d'origine

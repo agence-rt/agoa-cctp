@@ -134,31 +134,43 @@ async function ragic(tool, input) {
     const names = rows => rows.map(r => String(r.Entreprises || "").trim().toLowerCase());
     const before = await readRows();
     if (names(before).includes(nom.toLowerCase())) return { added: false, exists: true };
-    // identifiant réel de la colonne « Entreprises » : schéma de la feuille (droits gestionnaire), sinon 1001646
-    let col = "1001646";
+    // identifiant réel de la colonne « Entreprises » : lecture de la fiche avec les identifiants de champ (naming=EID), à défaut du schéma, à défaut 1001646
+    let col = "1001646", sub = "1001652", diag = "";
     try {
-      const sc = await ragicGet(`${base}/metadata/schema?api`, key);
-      for (const st of sc.subtables || []) { const f = (st.fields || []).find(x => /^entreprises?$/i.test(String(x.fieldName || "").trim())); if (f) { col = String(f.fieldId); break; } }
+      const je = await ragicGet(`${base}/${id}?api&v=3&naming=EID`, key), re = je[String(id)] || Object.values(je)[0] || {};
+      const sk = Object.keys(re).find(k => /^_subtable_/.test(k) && Object.values(re[k] || {}).some(r => Object.values(r).some(v => before.length && String(v) === String(before[0].Entreprises))));
+      if (sk) {
+        sub = sk.replace("_subtable_", "");
+        const row = Object.values(re[sk]).find(r => Object.values(r).some(v => String(v) === String(before[0].Entreprises)));
+        const k = Object.keys(row).find(x => /^\d+$/.test(x) && String(row[x]) === String(before[0].Entreprises));
+        if (k) col = k;
+        diag = " [sous-tableau " + sub + ", colonnes " + Object.keys(row).filter(x => /^\d+$/.test(x)).join("/") + "]";
+      }
     } catch {}
-    const post = async body => {
+    if (!diag) { try {
+      const sc = await ragicGet(`${base}/metadata/schema?api`, key);
+      for (const st of sc.subtables || []) { const f = (st.fields || []).find(x => /^entreprises?$/i.test(String(x.fieldName || "").trim())); if (f) { col = String(f.fieldId); sub = String(st.subtableKey); break; } }
+    } catch {} }
+    const post = async (body, json) => {
       let r;
       try {
-        r = await fetch(`${base}/${id}?api&v=3&APIKey=` + encodeURIComponent(String(key).replace(/[^A-Za-z0-9+\/=_-]/g, "")),
-          { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body });
+        r = await fetch(`${base}/${id}?api&v=3&doLinkLoad=true&doFormula=true&APIKey=` + encodeURIComponent(String(key).replace(/[^A-Za-z0-9+\/=_-]/g, "")),
+          { method: "POST", headers: { "Content-Type": json ? "application/json" : "application/x-www-form-urlencoded" }, body });
       } catch (e) { throw new Error("[network] " + e.message); }
       const txt = await r.text(); let t = null; try { t = JSON.parse(txt); } catch {}
       if (r.status === 401 || r.status === 403) throw new Error("[auth] Écriture refusée par Ragic (clé API en lecture seule ?)");
       if (!r.ok || (t && t.status === "ERROR")) throw new Error("[tool_error] Ragic : " + ((t && (t.msg || t.message)) || "HTTP " + r.status + " " + txt.slice(0, 120)));
-      return txt.slice(0, 160);
+      return (t && t.status ? t.status + " " + (t.msg || "") : "réponse " + r.status).slice(0, 80);
     };
-    const tries = [`${col}_-1=` + encodeURIComponent(nom), `${col}_-1=` + encodeURIComponent(nom) + "&doLinkLoad=true&doFormula=true&doDefaultValue=true"];
+    const tries = [[`${col}_-1=` + encodeURIComponent(nom), false], [JSON.stringify({ ["_subtable_" + sub]: { "-1": { [col]: nom } } }), true]];
     let last = "";
-    for (const body of tries) {
-      last = await post(body);
+    for (const [body, json] of tries) {
+      last = await post(body, json);
+      await new Promise(r => setTimeout(r, 800));
       const after = await readRows();
-      if (names(after).includes(nom.toLowerCase())) return { added: true, col };
+      if (after.length > before.length || names(after).includes(nom.toLowerCase())) return { added: true, col };
     }
-    throw new Error("[tool_error] Ragic a répondu sans créer la ligne (colonne " + col + ") : " + last);
+    throw new Error("[tool_error] Ragic a répondu sans créer la ligne (colonne " + col + ", " + last + ")" + diag);
   }
   throw new Error("[tool_error] Outil inconnu : " + tool);
 }

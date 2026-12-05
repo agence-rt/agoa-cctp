@@ -1,1 +1,1 @@
-Déploiement n°130 — Ragic : ajout d'une entreprise consultée : colonne détectée via le schéma, vérification de la ligne créée et message d'erreur détaillé
+Déploiement n°131 — Ragic : ajout d'une entreprise consultée : colonne et sous-tableau détectés dans la fiche (identifiants de champ), second essai en JSON
