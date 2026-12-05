@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld("agoa", {
   dbxFind: (ref, saved) => ipcRenderer.invoke("dbx-find", ref, saved),
   dceWrite: (ref, files) => ipcRenderer.invoke("dce-write", ref, files),
   dbxChoose: () => ipcRenderer.invoke("dbx-choose"),
+  dbxMkdir: (dir, sub) => ipcRenderer.invoke("dbx-mkdir", dir, sub),
   dbxWrite: (dir, sub, files) => ipcRenderer.invoke("dbx-write", dir, sub, files),
   openFile: () => ipcRenderer.invoke("open-dialog"),
   checkUpdates: () => ipcRenderer.invoke("check-updates"),

@@ -1,5 +1,6 @@
 # Déploiements AGOA CCTP
 
+- **n°136** — v0.136.0 — 2026-12-05 — Sous-dossier par entreprise dans 03 - RETOUR ENTREPRISES ; fichiers d'origine jamais modifiés (analyse suffixée _analyse) ; bandeau supérieur fixe
 - **n°135** — v0.135.0 — 2026-12-05 — Ragic : retirer une entreprise de la consultation la retire aussi du champ AO AGOA (et de la ligne du tableau si possible)
 - **n°134** — v0.134.0 — 2026-12-05 — Ragic : écriture : suivi des redirections et diagnostic détaillé de la réponse
 - **n°133** — v0.133.0 — 2026-12-05 — Ragic : les entreprises consultées sont écrites dans le champ à sélection multiple AO AGOA (1003238), complété avec celles du tableau ; lecture des deux sources

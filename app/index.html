@@ -44,7 +44,7 @@ button:disabled{opacity:.4;cursor:default}
 .num{font-variant-numeric:tabular-nums}
 .hint{font-size:12.5px;color:var(--muted)}
 
-header.top{display:flex;align-items:center;gap:24px;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--surface);flex-wrap:wrap}
+header.top{display:flex;align-items:center;gap:24px;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--surface);flex-wrap:wrap;position:sticky;top:0;z-index:40}
 .brand{display:flex;flex-direction:column;min-width:0}
 .brand b{font-size:13px;font-weight:600;color:var(--muted)}
 .brand span{font-family:var(--disp);font-size:21px;font-weight:400;letter-spacing:.03em;text-transform:uppercase;line-height:1.15}
@@ -80,11 +80,11 @@ select.avanc.av0{background:#fff1d6;color:#7a4b00}select.avanc.av1{background:#d
 .redac.prev-off{grid-template-columns:var(--treeW,320px) minmax(470px,1fr)}
 .redac.prev-off #preview{display:none}
 .prev-ctl{display:flex;gap:8px;align-items:center}.prev-ctl .btn{white-space:nowrap}
-.prev-show{position:fixed;right:0;top:170px;z-index:30;writing-mode:vertical-rl;padding:14px 7px;border:1px solid var(--line);border-right:0;border-radius:8px 0 0 8px;background:var(--surface);color:var(--accent);font:inherit;font-weight:600;font-size:13px;cursor:pointer;box-shadow:-2px 2px 8px rgba(0,0,0,.08)}
+.prev-show{position:fixed;right:0;top:calc(var(--hdr,0px) + 100px);z-index:30;writing-mode:vertical-rl;padding:14px 7px;border:1px solid var(--line);border-right:0;border-radius:8px 0 0 8px;background:var(--surface);color:var(--accent);font:inherit;font-weight:600;font-size:13px;cursor:pointer;box-shadow:-2px 2px 8px rgba(0,0,0,.08)}
 .prev-show:hover{background:var(--accent-soft)}
 .redac:not(.prev-off){padding-right:30px}
 .pane{background:var(--surface);border:1px solid var(--line);border-radius:6px}
-.tree{max-height:calc(100vh - 120px);overflow:auto;position:sticky;top:12px;display:flex;flex-direction:column}
+.tree{max-height:calc(100vh - var(--hdr,0px) - 24px);overflow:auto;position:sticky;top:calc(var(--hdr,0px) + 12px);display:flex;flex-direction:column}
 .tree-body{padding:8px 0;flex:1}
 .syn-lot{margin:8px 0}.syn-lot tr.best td{background:#eef7f2}.syn-lot .tag{font-size:10.5px}
 .tree-q{padding:8px 10px 0;background:var(--surface);position:sticky;top:0;z-index:3}.tree-q input{width:100%;padding:6px 10px;font-size:13px}
@@ -330,12 +330,12 @@ input:disabled{opacity:1;color:var(--muted);background:repeating-linear-gradient
 
 /* aperçu */
 .preview.rz{user-select:none}
-.preview{position:sticky;top:12px;max-height:calc(100vh - 120px);overflow:auto;font-family:Arial,Helvetica,sans-serif}
+.preview{position:sticky;top:calc(var(--hdr,0px) + 12px);max-height:calc(100vh - var(--hdr,0px) - 24px);overflow:auto;font-family:Arial,Helvetica,sans-serif}
 .preview *{font-family:Arial,Helvetica,sans-serif!important;font-variation-settings:normal!important}
 .preview td,.preview th{font-size:12.5px}
 .prev-h{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);gap:8px;position:sticky;top:0;background:var(--surface);z-index:1}
 .prev-h b{font-size:13px}
-.preview.multi{display:flex;flex-direction:column;overflow:hidden;height:calc(100vh - 120px)}.preview.multi .pv-secs{flex:1;min-height:0;display:flex;flex-direction:column}.preview.multi .pv-sec{flex:1 1 0;min-height:120px;overflow:auto;border-top:2px solid var(--line)}.preview.multi .pv-sec .prev-h{top:0}
+.preview.multi{display:flex;flex-direction:column;overflow:hidden;height:calc(100vh - var(--hdr,0px) - 24px)}.preview.multi .pv-secs{flex:1;min-height:0;display:flex;flex-direction:column}.preview.multi .pv-sec{flex:1 1 0;min-height:120px;overflow:auto;border-top:2px solid var(--line)}.preview.multi .pv-sec .prev-h{top:0}
 .seg{display:flex;background:var(--paper);border-radius:6px;padding:2px}
 .seg button{border:0;background:none;padding:4px 10px;border-radius:4px;font-size:12.5px;color:var(--muted)}
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
@@ -1135,7 +1135,7 @@ const $=s=>document.querySelector(s)||(LIBWIN&&!LIBWIN.closed?LIBWIN.document.qu
 /* ---------- État ---------- */
 const KEY="atelier-cctp-v4", OLDKEY="atelier-cctp-364-v3";
 /* ---------- Pont Windows (application installée) : données, fichiers, mises à jour ---------- */
-const APP = {version: "0.135.0", deploiement: 135};
+const APP = {version: "0.136.0", deploiement: 136};
 const AG=window.agoa&&window.agoa.native?window.agoa:null;
 let UI={};
 const baseName=p=>String(p||"").split(/[\\/]/).pop();
@@ -3896,6 +3896,7 @@ async function ragicImport(i){
   }catch(e){rgMsg(rgErr(e),true);}
 }
 
+{const h=document.querySelector("header.top");if(h){const set=()=>document.documentElement.style.setProperty("--hdr",h.offsetHeight+"px");set();try{new ResizeObserver(set).observe(h);}catch(e){window.addEventListener("resize",set);}}}
 /* ---------- Consultation ---------- */
 const depotUrl=e=>{const u=String((e&&e.depot)||"").trim();return /^https:\/\/(www\.)?dropbox\.com\//i.test(u)?u:"";};
 const dbxSub=e=>safeName(e.nom).replace(/\.+$/,"")||"Entreprise";
@@ -3926,6 +3927,11 @@ async function dbxChoosePick(){
   if(!AG||!AG.dbxChoose){toast("Disponible dans l'application Windows.");return null;}
   const r=await AG.dbxChoose(); if(!r||!r.dir) return null;
   state.dropbox=r.rel||r.dir; save(); dbxCur=r.dir; $("#dbxPath").value=state.dropbox; dbxStatus(); return r.dir;
+}
+/* crée le sous-dossier de l'entreprise dans « 03 - RETOUR ENTREPRISES » (silencieux : sans Dropbox ou dossier introuvable, rien n'est fait) */
+async function dbxMkEnt(en){
+  if(!AG||!AG.dbxMkdir||!en||!state) return;
+  try{const dir=await dbxResolveDir(false); if(dir) await AG.dbxMkdir(dir,dbxSub(en));}catch(e){console.error(e);}
 }
 /* range les fichiers d'une offre dans .../03 - RETOUR ENTREPRISES/<Entreprise>/ */
 async function depositFiles(en,files){
@@ -4008,11 +4014,11 @@ $("#entQ").addEventListener("input",()=>{clearTimeout(entTimer);const q=$("#entQ
   if(q.length<2){$("#entRes").innerHTML="";return;}
   entTimer=setTimeout(entSearch,250);});
 $("#entRes").addEventListener("click",e=>{
-  if(e.target.closest("[data-entman]")){const q=$("#entQ").value.trim();if(!q)return;ents().push({id:"e"+nid(),nom:q,statut:"À consulter",base:null,travaux:[]});save();renderConsult();toast(`${q} ajoutée`);ragicPushEnt(q);return;}
+  if(e.target.closest("[data-entman]")){const q=$("#entQ").value.trim();if(!q)return;const en0={id:"e"+nid(),nom:q,statut:"À consulter",base:null,travaux:[]};ents().push(en0);dbxMkEnt(en0);save();renderConsult();toast(`${q} ajoutée`);ragicPushEnt(q);return;}
   const b=e.target.closest("[data-addent]"); if(!b) return; const r=entRows[+b.dataset.addent]; if(!r) return;
   ents().push({id:"e"+nid(),nom:r.Nom||"Sans nom",ragicId:r.record_id,adresse:r.Adresse||"",email:r["E-mail"]||r["E-mail contact"]||r["E-mail gérant"]||"",tel:r["Téléphone"]||r.Portable||"",gerant:r["Gérant"]||"",
     travaux:Array.isArray(r["Travaux réalisés"])?r["Travaux réalisés"]:[],statut:"À consulter",base:null});
-  save(); renderConsult(); b.disabled=true; b.textContent="Déjà ajoutée"; b.classList.remove("primary"); toast(`${r.Nom} ajoutée à la consultation`);
+  dbxMkEnt(ents()[ents().length-1]); save(); renderConsult(); b.disabled=true; b.textContent="Déjà ajoutée"; b.classList.remove("primary"); toast(`${r.Nom} ajoutée à la consultation`);
   ragicPushEnt(r.Nom||"",{adresse:r.Adresse||"",email:r["E-mail"]||r["E-mail contact"]||r["E-mail gérant"]||""});
 });
 /* ---------- Liste des entreprises consultées : lecture / écriture de la fiche OPERATION (sous-tableau 1001652 + champ à sélection multiple « AO AGOA » 1003238) ---------- */
@@ -4059,7 +4065,7 @@ async function ragicLoadEnts(manual){
     let n=0;
     rows.forEach(x=>{const nom=String(x.nom||"").trim(); if(!nom) return; const k=nom.toLowerCase();
       if(have.has(k)||(gone.has(k)&&!manual)) return; have.add(k);
-      ents().push({id:"e"+nid(),nom,adresse:String(x.adresse||""),email:String(x.email||""),tel:"",travaux:[],statut:"À consulter",base:null,ragicId:null,fromOp:true}); n++;});
+      const e1={id:"e"+nid(),nom,adresse:String(x.adresse||""),email:String(x.email||""),tel:"",travaux:[],statut:"À consulter",base:null,ragicId:null,fromOp:true};ents().push(e1);dbxMkEnt(e1); n++;});
     if(n){save();renderConsult();toast(`${n} entreprise${n>1?"s":""} reprise${n>1?"s":""} de la fiche OPERATION Ragic`,"ok");}
     else if(manual)toast("Fiche Ragic relue : aucune nouvelle entreprise.");
   }catch(e){if(manual)toast(rgErr(e).replace(/<[^>]+>/g,""),null,8000);}
@@ -5550,14 +5556,14 @@ $("#impFile").addEventListener("change",async e=>{
 });
 $("#impOk").onclick=()=>{
   if(!impData) return; let en;
-  if($("#impEnt").value==="__new"){const n=$("#impName").value.trim();if(!n){$("#impName").focus();return;}en={id:"e"+nid(),nom:n,statut:"À consulter",base:null,travaux:[]};ents().push(en);}
+  if($("#impEnt").value==="__new"){const n=$("#impName").value.trim();if(!n){$("#impName").focus();return;}en={id:"e"+nid(),nom:n,statut:"À consulter",base:null,travaux:[]};ents().push(en);dbxMkEnt(en);}
   else en=ents().find(e=>e.id===$("#impEnt").value);
   if(!en) return; registerOffer(en,impData); $("#impDlg").close();
   if(state.view==="analyse")renderAnalyse(); else renderConsult();
   toast(`Offre de ${en.nom} importée${impData.pdf?" depuis le PDF":""} : l'analyse est à jour`);
   if(impData.pdf){const src=impFile;
     bpuBytes(en).then(async b=>{
-      if(AG&&AG.dbxWrite){const fl=[{name:dbxAna(en),bytes:b}];try{if(src)fl.push({name:dbxFile(en,"BPU")+"_entreprise.pdf",bytes:new Uint8Array(await src.arrayBuffer())});}catch(e){}depositFiles(en,fl);}
+      if(AG&&AG.dbxWrite){const fl=[{name:dbxAna(en),bytes:b}];try{if(src)fl.push({name:src.name,keep:true,bytes:new Uint8Array(await src.arrayBuffer())});}catch(e){}depositFiles(en,fl);}
       else saveXlsx(b,dbxAna(en),"BPU recomposé");}).catch(err=>{console.error(err);toast("Le BPU Excel n'a pas pu être recomposé : "+(err&&err.message||"erreur"));});
   }else if(AG&&AG.dbxWrite){bpuBytes(en).then(b=>depositFiles(en,[{name:dbxAna(en),bytes:b}])).catch(err=>console.error(err));}
 };

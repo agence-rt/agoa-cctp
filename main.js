@@ -777,8 +777,19 @@ ipcMain.handle("dbx-write", (e, dir, sub, files) => {
   const clean = s => String(s || "").replace(/[\\/:*?"<>|]+/g, "-").replace(/\.+$/, "").trim();
   const d = path.join(dir, clean(sub) || "Entreprise"); fs.mkdirSync(d, { recursive: true });
   const out = [];
-  for (const f of files || []) { const n = clean(f.name); if (!n) continue; fs.writeFileSync(path.join(d, n), Buffer.from(f.bytes)); out.push(n); }
+  for (const f of files || []) {
+    const n = clean(f.name); if (!n) continue; const fp = path.join(d, n);
+    // un fichier d'origine de l'entreprise n'est jamais modifié ni remplacé ; seuls nos fichiers d'analyse (« _analyse ») sont réécrits
+    if (fs.existsSync(fp) && (f.keep || !/_analyse\b|_AGOA\b/i.test(n))) { if (f.keep) { out.push(n); continue; } throw new Error("« " + n + " » existe déjà et n'est pas un fichier d'analyse : il n'est pas remplacé"); }
+    fs.writeFileSync(fp, Buffer.from(f.bytes)); out.push(n);
+  }
   return { dir: d, files: out };
+});
+ipcMain.handle("dbx-mkdir", (e, dir, sub) => {
+  if (!dir || !isDirP(dir)) return null;
+  const clean = s => String(s || "").replace(/[\\/:*?"<>|]+/g, "-").replace(/\.+$/, "").trim();
+  const n = clean(sub); if (!n) return null;
+  const d = path.join(dir, n); fs.mkdirSync(d, { recursive: true }); return d;
 });
 /* ---------- surveillance du dossier retour + messagerie ---------- */
 const { smtpSend } = require("./mail");
