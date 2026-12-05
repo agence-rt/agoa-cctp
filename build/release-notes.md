@@ -1,1 +1,1 @@
-Déploiement n°128 — Consultation : import d'une offre en PDF (impression du BPU Excel), lecture automatique des prix, quantités, unités et annotations, et recomposition d'un BPU Excel rempli pour l'analyse, déposé dans Dropbox avec le PDF d'origine
+Déploiement n°129 — Onglet Masquer à droite, Générer le DCE (Dropbox), entreprises consultées liées à Ragic (lecture, recherche dès 2 lettres, mise à jour)

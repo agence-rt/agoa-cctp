@@ -82,7 +82,7 @@ select.avanc.av0{background:#fff1d6;color:#7a4b00}select.avanc.av1{background:#d
 .prev-ctl{display:flex;gap:8px;align-items:center}.prev-ctl .btn{white-space:nowrap}
 .prev-show{position:fixed;right:0;top:170px;z-index:30;writing-mode:vertical-rl;padding:14px 7px;border:1px solid var(--line);border-right:0;border-radius:8px 0 0 8px;background:var(--surface);color:var(--accent);font:inherit;font-weight:600;font-size:13px;cursor:pointer;box-shadow:-2px 2px 8px rgba(0,0,0,.08)}
 .prev-show:hover{background:var(--accent-soft)}
-.redac:not(.prev-off) .prev-show{display:none}
+.redac:not(.prev-off){padding-right:30px}
 .pane{background:var(--surface);border:1px solid var(--line);border-radius:6px}
 .tree{max-height:calc(100vh - 120px);overflow:auto;position:sticky;top:12px;display:flex;flex-direction:column}
 .tree-body{padding:8px 0;flex:1}
@@ -415,7 +415,7 @@ mark{background:#fff176;color:inherit;padding:0}
 .sheet .empty{color:var(--muted);font-style:italic}
 
 /* consultation / analyse / synthèse */
-.consult{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}
+.consult{display:grid;grid-template-columns:300px minmax(0,620px);gap:20px;align-items:start}
 #optBtn{display:inline-flex;align-items:center;gap:7px}
 .dev-imp{margin:0 0 18px;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
 .dev-tree{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:6px;background:var(--surface);padding:6px 0;font-size:13px}
@@ -428,6 +428,7 @@ mark{background:#fff176;color:inherit;padding:0}
 .doc-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:18px 20px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer;font:inherit}
 .doc-card b{font-size:15.5px}.doc-card span{font-size:12.5px;color:var(--muted)}
 .doc-card:hover{border-color:var(--accent)}
+.dce-opts{display:grid;gap:8px;margin:0 0 14px}.dce-opts label{display:flex;gap:8px;align-items:center;cursor:pointer}
 .ent-lots{margin-top:6px;font-size:12.5px}.ent-lots summary{cursor:pointer;color:var(--muted)}.ent-lots>div{display:flex;flex-direction:column;gap:3px;padding:6px 0 2px}.lotck{display:flex;gap:6px;align-items:flex-start;font-size:12.5px}.lotck input{margin-top:2px}
 .doc-card.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}.doc-card.primary span{color:inherit;opacity:.88}
 .dbx-st{margin:8px 0 0;font-size:12.5px;overflow-wrap:anywhere}.dbx-st.ok{color:var(--green-ink)}.dbx-st.bad{color:var(--ochre)}
@@ -845,7 +846,7 @@ select.st-ok{border-color:#2e7d32;background:#E8F5E9;color:#1b5e20;font-weight:6
     </aside>
     <div class="pane editor" id="editor"></div>
     <aside class="pane preview" id="preview"></aside>
-    <button class="prev-show" id="prevShow" title="Afficher le volet Aperçu">‹ Aperçu</button>
+    <button class="prev-show" id="prevShow" title="Masquer le volet Aperçu">Masquer ›</button>
   </section>
 
   <section class="view consult" id="v-consultation" hidden>
@@ -853,6 +854,7 @@ select.st-ok{border-color:#2e7d32;background:#E8F5E9;color:#1b5e20;font-weight:6
       <div class="pane-h"><div><h2>Dossier de consultation</h2><p>Pièces à transmettre aux entreprises</p></div></div>
       <div id="qtyWarn"></div>
       <div class="docs-grid">
+        <button class="doc-card primary" id="dceBtn"><b>Générer le DCE</b><span>Crée les pièces choisies directement dans « 02 - APPEL D'OFFRE TRANSMIS » (Dropbox)</span></button>
         <button class="doc-card" id="expCctp"><b>Exporter le CCTP</b><span>PDF : page de garde, sommaire et descriptifs des ouvrages</span></button>
         <button class="doc-card" id="expBpuBtn"><b>Exporter le BPU</b><span>Excel : bordereau des prix à remplir par l'entreprise</span></button>
         <button class="doc-card" id="expBpuDesc"><b>Exporter le BPU avec descriptif</b><span>Excel : même bordereau, avec la description de chaque article</span></button>
@@ -861,7 +863,7 @@ select.st-ok{border-color:#2e7d32;background:#E8F5E9;color:#1b5e20;font-weight:6
     <div class="pane">
       <div class="pane-h">
         <div><h2>Entreprises consultées</h2><p id="remise"></p></div>
-        <span style="display:flex;gap:6px"><button class="btn" id="impBtnC" title="BPU rempli par une entreprise : fichier Excel, ou PDF de l'Excel">Importer une offre (Excel ou PDF)</button><button class="btn primary" id="entAddBtn">Ajouter des entreprises</button></span>
+        <span style="display:flex;gap:6px"><button class="btn" id="rgSyncBtn" title="Relire la liste des entreprises consultées de la fiche OPERATION Ragic">Actualiser depuis Ragic</button><button class="btn" id="impBtnC" title="BPU rempli par une entreprise : fichier Excel, ou PDF de l'Excel">Importer une offre (Excel ou PDF)</button><button class="btn primary" id="entAddBtn">Ajouter des entreprises</button></span>
       </div>
       <div id="entAdd" class="ent-add" hidden>
         <label for="entQ">Rechercher dans la base Ragic (Entreprises)</label>
@@ -1019,6 +1021,17 @@ select.st-ok{border-color:#2e7d32;background:#E8F5E9;color:#1b5e20;font-weight:6
   </form>
 </dialog>
 
+<dialog id="dceDlg" aria-labelledby="dceT">
+  <form method="dialog">
+    <h3 id="dceT">Générer le DCE</h3>
+    <p class="hint" style="margin:0 0 12px">Les fichiers sont créés dans le dossier « 02 - APPEL D'OFFRE TRANSMIS » de l'opération (Dropbox).</p>
+    <div class="dce-opts"><label><input type="checkbox" id="dceCctp" checked> CCTP (PDF)</label><label><input type="checkbox" id="dceBpu" checked> BPU (Excel)</label><label><input type="checkbox" id="dceBpuD" checked> BPU avec descriptif (Excel)</label></div>
+    <div class="field"><label for="dceDate">Date du document</label><input type="date" id="dceDate"></div>
+    <div class="field" style="margin-top:10px"><label for="dceVer">Indice de version</label><input type="number" id="dceVer" min="1" step="1" inputmode="numeric"></div>
+    <div class="dlg-act"><button class="btn" value="cancel">Annuler</button><button class="btn primary" value="ok">Générer</button></div>
+  </form>
+</dialog>
+
 <dialog id="impDlg" aria-labelledby="impTitle">
   <h3 id="impTitle">Importer un BPU complété</h3>
   <div class="field"><label for="impEnt">Entreprise</label><select id="impEnt"></select></div>
@@ -1122,7 +1135,7 @@ const $=s=>document.querySelector(s)||(LIBWIN&&!LIBWIN.closed?LIBWIN.document.qu
 /* ---------- État ---------- */
 const KEY="atelier-cctp-v4", OLDKEY="atelier-cctp-364-v3";
 /* ---------- Pont Windows (application installée) : données, fichiers, mises à jour ---------- */
-const APP = {version: "0.128.0", deploiement: 128};
+const APP = {version: "0.129.0", deploiement: 129};
 const AG=window.agoa&&window.agoa.native?window.agoa:null;
 let UI={};
 const baseName=p=>String(p||"").split(/[\\/]/).pop();
@@ -2129,7 +2142,7 @@ function coverHtml(){
     <div class="cv-cols">${card("ARCHITECTE",[{t:C.arch.nom,b:1},{t:C.arch.adresse},{t:C.arch.tel&&"Tél. : "+C.arch.tel},{t:C.arch.web},{t:C.arch.email}].filter(x=>x.t))}${card("SYNDIC",C.syndic)}${card("IMMEUBLE",C.immeuble)}</div>
 </div>`;
 }
-const prevSeg=()=>`<div class="prev-ctl"><div class="seg" role="group" aria-label="Affichage du panneau">${[["bpu","BPU"],["cctp","CCTP"],["aff","Ouvrir affaire"]].map(([k,l])=>`<button data-prev="${k}" aria-pressed="${prevModes().includes(k)}" title="${k==="aff"?"Copier des articles d'une autre affaire":"Afficher ou masquer le "+l+" (le BPU, le CCTP ou les deux)"}">${l}</button>`).join("")}</div><button class="btn sm" id="prevHide" title="Masquer le volet Aperçu" aria-label="Masquer le volet Aperçu">Masquer ›</button></div>`;
+const prevSeg=()=>`<div class="prev-ctl"><div class="seg" role="group" aria-label="Affichage du panneau">${[["bpu","BPU"],["cctp","CCTP"],["aff","Ouvrir affaire"]].map(([k,l])=>`<button data-prev="${k}" aria-pressed="${prevModes().includes(k)}" title="${k==="aff"?"Copier des articles d'une autre affaire":"Afficher ou masquer le "+l+" (le BPU, le CCTP ou les deux)"}">${l}</button>`).join("")}</div></div>`;
 function renderLibPanel(force,sec,q0){
   const el=sec||$("#preview"), multi=!!sec;
   if(!force&&el.querySelector("#plQ")){$("#plTarget").textContent=libTargetText();return;}
@@ -2690,9 +2703,10 @@ $("#preview").addEventListener("click",e=>{
 /* Arborescence : clic, clavier, glisser-déposer */
 function setPrevHidden(v,quiet){
   $("#v-redaction").classList.toggle("prev-off",!!v); try{localStorage.setItem("agoa-prevHidden",v?"1":"");}catch(e){}
+  const b=$("#prevShow"); if(b){b.textContent=v?"‹ Aperçu":"Masquer ›";b.title=v?"Afficher le volet Aperçu":"Masquer le volet Aperçu";b.setAttribute("aria-label",b.title);b.setAttribute("aria-pressed",v?"false":"true");}
 }
 try{setPrevHidden(localStorage.getItem("agoa-prevHidden")==="1");}catch(e){}
-document.addEventListener("click",e=>{if(e.target.closest("#prevHide"))setPrevHidden(true);else if(e.target.closest("#prevShow"))setPrevHidden(false);});
+document.addEventListener("click",e=>{if(e.target.closest("#prevShow"))setPrevHidden(!$("#v-redaction").classList.contains("prev-off"));});
 const tree=$("#tree"); let dragId=null, dragIds=[];
 const focusCur=()=>tree.querySelector(".art.cur")?.focus();
 function setLotTitle(lot,v){const c=lot.children.length===1&&lot.children[0].art?lot.children[0]:null;if(c&&c.titre===lot.titre)c.titre=v;lot.titre=v;}
@@ -3954,7 +3968,7 @@ function renderConsult(){
     <td><select data-entst="${i}" class="${hasOffer(e)||e.statut==='Offre reçue'?'st-ok':''}" aria-label="État de ${esc(e.nom)}">${STATUTS.map(s=>`<option ${s===e.statut?"selected":""}>${s}</option>`).join("")}</select>${histHtml(e)}</td>
     <td style="width:36px"><button class="x" data-delent="${i}" aria-label="Retirer ${esc(e.nom)}">×</button></td></tr>`).join("")
     :`<tr><td class="hint" style="padding:16px">Aucune entreprise consultée. Ajoutez-en depuis la base Ragic.</td></tr>`;
-  dbxStatus();
+  dbxStatus(); ragicLoadEnts();
 }
 
 $("#qtyWarn").addEventListener("click",e=>{if(e.target.id==="qwGo")openQtyCheck();});
@@ -3963,7 +3977,7 @@ $("#entTable").addEventListener("change",e=>{const c=e.target.closest("[data-ent
 $("#entTable").addEventListener("input",e=>{const s=e.target.closest("[data-entst]");if(s){const en=ents()[+s.dataset.entst];if(en.statut!==s.value)histAdd(en,"État : "+s.value);en.statut=s.value;save();s.classList.toggle("st-ok",hasOffer(en)||en.statut==="Offre reçue");}});
 $("#entTable").addEventListener("click",async e=>{const b=e.target.closest("[data-delent]");if(!b)return;const en=ents()[+b.dataset.delent];
   if(await ask(`Retirer <b>${esc(en.nom)}</b> de la liste des entreprises consultées ?${hasOffer(en)?"<br><span class=\"hint\">Son offre ne sera plus prise en compte dans l'analyse.</span>":""}`,"Retirer",true)){
-    state.ents=ents().filter(x=>x!==en);if(state.retenue===en.id)state.retenue=null;save();renderConsult();toast(`${en.nom} retirée de la consultation`);}});
+    state.ents=ents().filter(x=>x!==en);(state.rgRemoved=state.rgRemoved||[]).push(String(en.nom).trim().toLowerCase());if(state.retenue===en.id)state.retenue=null;save();renderConsult();toast(`${en.nom} retirée de la consultation`);}});
 $("#entTable").addEventListener("click",e=>{const b=e.target.closest("[data-entren]");if(!b)return;const en=ents()[+b.dataset.entren],nm=b.parentNode.querySelector(".entnm");
   const inp=document.createElement("input");inp.type="text";inp.value=en.nom;inp.style.cssText="width:70%;font-weight:600";nm.replaceWith(inp);b.remove();inp.focus();inp.select();let done=false;
   const ok=v=>{if(done)return;done=true;v=inp.value.trim();if(v&&v!==en.nom){histAdd(en,"Renommée : "+en.nom+" → "+v);en.nom=v;save();}renderConsult();};
@@ -3971,12 +3985,13 @@ $("#entTable").addEventListener("click",e=>{const b=e.target.closest("[data-entr
 let entRows=[];
 function entMsg(html,err){$("#entRes").innerHTML=`<p class="rg-msg${err?" err":""}">${html}</p>`;}
 async function entSearch(){
-  const q=$("#entQ").value.trim(); if(!q){entMsg("Saisissez le nom (ou une partie du nom) d'une entreprise.",true);return;}
+  const q=$("#entQ").value.trim(), my=++entSeq; if(!q){entMsg("Saisissez le nom (ou une partie du nom) d'une entreprise.",true);return;}
   entMsg("Recherche dans Ragic…");
   const mcp=await getMcp();
   if(!mcp){entMsg(`La recherche Ragic fonctionne dans l'artefact publié, ouvert depuis claude.ai avec le connecteur Ragic. <button class="btn sm" data-entman>Ajouter « ${esc(q)} » à la main</button>`,true);return;}
   try{
     const p=await rgCall("list_page",{apname:RAGIC.apname,sheet_id:"/agoa/4",filters:{"1000113":q},limit:25});
+    if(my!==entSeq) return;
     entRows=(p&&p.records)||[];
     if(!entRows.length){entMsg(`Aucune entreprise dont le nom contient « ${esc(q)} ». <button class="btn sm" data-entman>L'ajouter à la main</button>`);return;}
     const have=new Set(ents().map(e=>e.ragicId).filter(Boolean));
@@ -3987,14 +4002,56 @@ async function entSearch(){
   }catch(e){entMsg(rgErr(e),true);}
 }
 $("#entGo").onclick=entSearch;
-$("#entQ").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();entSearch();}});
+$("#entQ").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();clearTimeout(entTimer);entSearch();}});
+let entTimer=null, entSeq=0;
+$("#entQ").addEventListener("input",()=>{clearTimeout(entTimer);const q=$("#entQ").value.trim();
+  if(q.length<2){$("#entRes").innerHTML="";return;}
+  entTimer=setTimeout(entSearch,250);});
 $("#entRes").addEventListener("click",e=>{
-  if(e.target.closest("[data-entman]")){const q=$("#entQ").value.trim();if(!q)return;ents().push({id:"e"+nid(),nom:q,statut:"À consulter",base:null,travaux:[]});save();renderConsult();toast(`${q} ajoutée`);return;}
+  if(e.target.closest("[data-entman]")){const q=$("#entQ").value.trim();if(!q)return;ents().push({id:"e"+nid(),nom:q,statut:"À consulter",base:null,travaux:[]});save();renderConsult();toast(`${q} ajoutée`);ragicPushEnt(q);return;}
   const b=e.target.closest("[data-addent]"); if(!b) return; const r=entRows[+b.dataset.addent]; if(!r) return;
   ents().push({id:"e"+nid(),nom:r.Nom||"Sans nom",ragicId:r.record_id,adresse:r.Adresse||"",email:r["E-mail"]||r["E-mail contact"]||r["E-mail gérant"]||"",tel:r["Téléphone"]||r.Portable||"",gerant:r["Gérant"]||"",
     travaux:Array.isArray(r["Travaux réalisés"])?r["Travaux réalisés"]:[],statut:"À consulter",base:null});
   save(); renderConsult(); b.disabled=true; b.textContent="Déjà ajoutée"; b.classList.remove("primary"); toast(`${r.Nom} ajoutée à la consultation`);
+  ragicPushEnt(r.Nom||"");
 });
+/* ---------- Liste des entreprises consultées : lecture / écriture de la fiche OPERATION (sous-tableau 1001652, colonne Entreprises 1001646) ---------- */
+async function ragicOpId(){
+  if(state.op.ragicId) return state.op.ragicId;
+  const ref=String(state.op.ref||"").trim(); if(!ref) return null;
+  const p=await rgCall("list_page",{apname:RAGIC.apname,sheet_id:RAGIC.sheet,filters:{[RAGIC.codeField]:ref},limit:15});
+  const rows=(p&&p.records)||[], hit=rows.find(r=>String(r["CODE TRAVAUX"]||"").trim().toLowerCase()===ref.toLowerCase());
+  if(!hit) return null; state.op.ragicId=hit.record_id; save(); return hit.record_id;
+}
+async function ragicPushEnt(nom){
+  if(!AG||!nom) return;   // l'écriture passe par l'application Windows (clé API)
+  try{
+    const id=await ragicOpId();
+    if(!id){toast("Fiche OPERATION introuvable dans Ragic pour ce code travaux : la liste Ragic n'a pas été mise à jour.",null,8000);return;}
+    const r=await rgCall("add_consulted",{apname:RAGIC.apname,sheet_id:RAGIC.sheet,record_id:id,nom});
+    toast(r&&r.exists?`${nom} figure déjà dans la fiche Ragic`:`Fiche OPERATION Ragic mise à jour : ${nom}`,"ok");
+  }catch(e){toast("Fiche Ragic non mise à jour : "+rgErr(e).replace(/<[^>]+>/g,""),null,9000);}
+}
+const rgSynced=new Set();
+async function ragicLoadEnts(manual){
+  if(!state||!state.op) return;
+  if(!manual&&(rgSynced.has(state.id)||!String(state.op.ref||"").trim())) return;
+  rgSynced.add(state.id);
+  try{
+    const id=await ragicOpId(); if(!id){if(manual)toast("Fiche OPERATION introuvable dans Ragic pour ce code travaux.");return;}
+    const p=await rgCall("get_records",{apname:RAGIC.apname,sheet_id:RAGIC.sheet,record_id:id});
+    const rec=(p&&p.records&&p.records[0]&&p.records[0].record)||{};
+    const rows=Object.values(rec._subtable_1001652||{}).filter(x=>x&&typeof x==="object");
+    const have=new Set(ents().map(e=>String(e.nom).trim().toLowerCase())), gone=new Set(state.rgRemoved||[]);
+    let n=0;
+    rows.forEach(x=>{const nom=String(x.Entreprises||"").trim(); if(!nom) return; const k=nom.toLowerCase();
+      if(have.has(k)||(gone.has(k)&&!manual)) return; have.add(k);
+      ents().push({id:"e"+nid(),nom,adresse:String(x.Adresse||""),email:String(x.Email||""),tel:"",travaux:[],statut:"À consulter",base:null,ragicId:null,fromOp:true}); n++;});
+    if(n){save();renderConsult();toast(`${n} entreprise${n>1?"s":""} reprise${n>1?"s":""} de la fiche OPERATION Ragic`,"ok");}
+    else if(manual)toast("Fiche Ragic relue : aucune nouvelle entreprise.");
+  }catch(e){if(manual)toast(rgErr(e).replace(/<[^>]+>/g,""),null,8000);}
+}
+$("#rgSyncBtn").onclick=()=>ragicLoadEnts(true);
 
 /* ---------- Bibliothèque : titres > sous-titres > articles ---------- */
 /* Base commune à tout projet (fichier BASE CCTP - 2026) */
@@ -5103,6 +5160,39 @@ function lotItems(lot){
     it.push({k:"otot",ovb:true,o,hasDed:b.bas.length>0});it.push({k:"otva",ovb:true,o});it.push({k:"ottc",ovb:true,o});});
   return it;
 }
+async function bpuBytes(info,opts){
+  let E=null; try{E=await loadExcelJS();}catch(e){}
+  if(E){try{return await buildBpuStyled(E,null,info,opts);}catch(err){console.error(err);}}
+  const X=await loadXLSX(); return buildBpuBasic(X,null,info);
+}
+const u8of=buf=>typeof buf==="string"?new TextEncoder().encode(buf):new Uint8Array(buf.buffer?buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.byteLength):buf);
+async function generateDce(){
+  if(!state) return;
+  const d=$("#dceDlg"), di=docInfoDefault(); if(!d.showModal) return;
+  $("#dceDate").value=di.date; $("#dceVer").value=di.ver; d.returnValue="";
+  d.onclose=async()=>{
+    if(d.returnValue!=="ok") return;
+    const want=[["cctp",$("#dceCctp").checked],["bpu",$("#dceBpu").checked],["bpud",$("#dceBpuD").checked]].filter(x=>x[1]).map(x=>x[0]);
+    if(!want.length){toast("Aucune pièce cochée.");return;}
+    if(!await confirmExport("le DCE")) return;
+    const ver=Math.max(1,parseInt($("#dceVer").value,10)||1), info={ver,date:$("#dceDate").value||di.date}; state.docVer=ver; save();
+    const base=codeTrav(state), files=[];
+    try{
+      toast("Génération du DCE…");
+      if(want.includes("cctp")){const J=await loadJsPDF();files.push({name:safeName(base+" - CCTP - V"+ver)+".pdf",bytes:u8of(buildCctpPdf(J,info))});}
+      if(want.includes("bpu")) files.push({name:safeName(base+" - BPU - V"+ver)+".xlsx",bytes:u8of(await bpuBytes(info,{}))});
+      if(want.includes("bpud")) files.push({name:safeName(base+" - BPU avec descriptif - V"+ver)+".xlsx",bytes:u8of(await bpuBytes(info,{desc:true}))});
+    }catch(err){console.error(err);toast("La génération du DCE a échoué ("+((err&&err.message)||err)+").",null,8000);return;}
+    if(AG){
+      try{const r=await AG.dceWrite(String((state.op||{}).ref||""),files);
+        if(r){toast(`DCE créé (${r.files.length} fichier${r.files.length>1?"s":""}) dans ${r.rel||r.dir}`,null,9000);return;}
+        toast("Dossier « 02 - APPEL D'OFFRE TRANSMIS » introuvable dans Dropbox pour ce code travaux : les fichiers sont proposés à l'enregistrement.",null,9000);
+      }catch(err){toast("Écriture dans Dropbox impossible ("+((err&&err.message)||err)+") : enregistrement manuel.",null,9000);}
+    }
+    for(const f of files){ if(/\.pdf$/.test(f.name)) await saveFile(f.bytes,f.name,"CCTP"); else await saveXlsx(f.bytes,f.name); }
+  };
+  d.showModal();
+}
 async function exportBpu(entId,info,opts){
   const en=entId?ents().find(e=>e.id===entId):null;
   if(info===undefined){if(!await confirmExport(opts&&opts.desc?"le BPU avec descriptif":"le BPU")) return; info=await askDocInfo(opts&&opts.desc?"le BPU avec descriptif":"le BPU"); if(!info) return;}
@@ -5461,6 +5551,7 @@ $("#impOk").onclick=()=>{
 $("#impBtn").onclick=()=>openImport(null);
 $("#impBtnC").onclick=()=>openImport(null);
 $("#expBpuBtn").onclick=()=>exportBpu(null);
+$("#dceBtn").onclick=generateDce;
 $("#expBpuDesc").onclick=()=>exportBpu(null,undefined,{desc:true});
 {let tm;$("#dbxPath").addEventListener("input",e=>{state.dropbox=e.target.value;save();clearTimeout(tm);tm=setTimeout(dbxStatus,500);});}
 $("#dbxSuggest").onclick=async()=>{

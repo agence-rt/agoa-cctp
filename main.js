@@ -127,6 +127,23 @@ async function ragic(tool, input) {
     const j = await ragicGet(`${base}?api&v=3&limit=${input.count || 50}${whereParams(input.filters)}`, key);
     return { records: toList(j).map(x => ({ record_id: x.id, record: x.rec })) };
   }
+  if (tool === "add_consulted") {   // ajoute une ligne (entreprise consultée) au sous-tableau de la fiche OPERATION
+    const id = input.record_id, nom = String(input.nom || "").trim();
+    if (!id || !nom) throw new Error("[tool_error] Fiche ou nom manquant");
+    const j = await ragicGet(`${base}/${id}?api&v=3`, key);
+    const rec = j[String(id)] || Object.values(j)[0] || {};
+    const rows = Object.values(rec._subtable_1001652 || {});
+    if (rows.some(r => String(r.Entreprises || "").trim().toLowerCase() === nom.toLowerCase())) return { added: false, exists: true };
+    let r;
+    try {
+      r = await fetch(`${base}/${id}?api&v=3&doLinkLoad=true&doFormula=true&APIKey=` + encodeURIComponent(String(key).replace(/[^A-Za-z0-9+\/=_-]/g, "")),
+        { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "1001646_-1=" + encodeURIComponent(nom) });
+    } catch (e) { throw new Error("[network] " + e.message); }
+    if (r.status === 401 || r.status === 403) throw new Error("[auth] Écriture refusée par Ragic (clé API en lecture seule ?)");
+    const t = await r.json().catch(() => null);
+    if (!r.ok || (t && t.status === "ERROR")) throw new Error("[tool_error] " + ((t && t.msg) || "Ragic HTTP " + r.status));
+    return { added: true };
+  }
   throw new Error("[tool_error] Outil inconnu : " + tool);
 }
 
@@ -664,7 +681,7 @@ function dbxResolve(p) {
   for (const r of dropboxRoots()) { const c = path.join(r, p); if (isDirP(c)) return c; }
   return isDirP(p) ? p : null;
 }
-function dbxFindOp(ref) {
+function dbxFindOp(ref, kind) {
   const parts = String(ref || "").trim().toUpperCase().split("-"), imm = parts[0].trim(), lt = (parts[1] || "").trim();
   if (!imm) return null;
   for (const root of dropboxRoots()) {
@@ -678,7 +695,9 @@ function dbxFindOp(ref) {
         let opD = imD;
         if (lt) { const l = subdirs(imD).find(n => new RegExp("^" + lt + "\\s*[-–]", "i").test(n)); if (!l) continue; opD = path.join(imD, l); }
         const et = subFind(opD, /^02\b.*[eé]tude/i); if (!et) continue;
-        const etD = path.join(opD, et), rt = subFind(etD, /^03\b.*retour/i), rtD = path.join(etD, rt || "03 - RETOUR ENTREPRISES");
+        const etD = path.join(opD, et);
+        if (kind === "ao") { const ao = subFind(etD, /^02\b.*appel/i), aoD = path.join(etD, ao || "02 - APPEL D'OFFRE TRANSMIS"); if (!ao) { try { fs.mkdirSync(aoD, { recursive: true }); } catch { return null; } } return aoD; }
+        const rt = subFind(etD, /^03\b.*retour/i), rtD = path.join(etD, rt || "03 - RETOUR ENTREPRISES");
         if (!rt) { try { fs.mkdirSync(rtD, { recursive: true }); } catch { return null; } }
         return rtD;
       }
@@ -690,6 +709,14 @@ ipcMain.handle("dbx-find", (e, ref, saved) => {
   let d = dbxResolve(saved), auto = false;
   if (!d) { d = dbxFindOp(ref); auto = !!d; }
   return d ? { dir: d, rel: dbxRel(d), auto } : null;
+});
+ipcMain.handle("dce-write", (e, ref, files) => {
+  const d = dbxFindOp(ref, "ao");
+  if (!d) return null;
+  const clean = s => String(s || "").replace(/[\\/:*?"<>|]+/g, "-").replace(/\.+$/, "").trim();
+  const out = [];
+  for (const f of files || []) { const n = clean(f.name); if (!n) continue; fs.writeFileSync(path.join(d, n), Buffer.from(f.bytes)); out.push(n); }
+  return { dir: d, rel: dbxRel(d), files: out };
 });
 ipcMain.handle("dbx-choose", async () => {
   const r = await dialog.showOpenDialog(win, { title: "Choisir le dossier « 03 - RETOUR ENTREPRISES » de l'opération", defaultPath: dropboxRoots()[0], properties: ["openDirectory", "createDirectory"] });

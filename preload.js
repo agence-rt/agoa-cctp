@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld("agoa", {
   libLock: (action, p) => ipcRenderer.sendSync("lib-lock", action, p),
   libChoose: () => ipcRenderer.invoke("lib-choose"),
   dbxFind: (ref, saved) => ipcRenderer.invoke("dbx-find", ref, saved),
+  dceWrite: (ref, files) => ipcRenderer.invoke("dce-write", ref, files),
   dbxChoose: () => ipcRenderer.invoke("dbx-choose"),
   dbxWrite: (dir, sub, files) => ipcRenderer.invoke("dbx-write", dir, sub, files),
   openFile: () => ipcRenderer.invoke("open-dialog"),
