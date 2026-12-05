@@ -1,1 +1,1 @@
-Déploiement n°129 — Onglet Masquer à droite, Générer le DCE (Dropbox), entreprises consultées liées à Ragic (lecture, recherche dès 2 lettres, mise à jour)
+Déploiement n°130 — Ragic : ajout d'une entreprise consultée : colonne détectée via le schéma, vérification de la ligne créée et message d'erreur détaillé

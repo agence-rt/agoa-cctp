@@ -130,19 +130,35 @@ async function ragic(tool, input) {
   if (tool === "add_consulted") {   // ajoute une ligne (entreprise consultée) au sous-tableau de la fiche OPERATION
     const id = input.record_id, nom = String(input.nom || "").trim();
     if (!id || !nom) throw new Error("[tool_error] Fiche ou nom manquant");
-    const j = await ragicGet(`${base}/${id}?api&v=3`, key);
-    const rec = j[String(id)] || Object.values(j)[0] || {};
-    const rows = Object.values(rec._subtable_1001652 || {});
-    if (rows.some(r => String(r.Entreprises || "").trim().toLowerCase() === nom.toLowerCase())) return { added: false, exists: true };
-    let r;
+    const readRows = async () => { const j = await ragicGet(`${base}/${id}?api&v=3`, key); const rec = j[String(id)] || Object.values(j)[0] || {}; return Object.values(rec._subtable_1001652 || {}).filter(x => x && typeof x === "object"); };
+    const names = rows => rows.map(r => String(r.Entreprises || "").trim().toLowerCase());
+    const before = await readRows();
+    if (names(before).includes(nom.toLowerCase())) return { added: false, exists: true };
+    // identifiant réel de la colonne « Entreprises » : schéma de la feuille (droits gestionnaire), sinon 1001646
+    let col = "1001646";
     try {
-      r = await fetch(`${base}/${id}?api&v=3&doLinkLoad=true&doFormula=true&APIKey=` + encodeURIComponent(String(key).replace(/[^A-Za-z0-9+\/=_-]/g, "")),
-        { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "1001646_-1=" + encodeURIComponent(nom) });
-    } catch (e) { throw new Error("[network] " + e.message); }
-    if (r.status === 401 || r.status === 403) throw new Error("[auth] Écriture refusée par Ragic (clé API en lecture seule ?)");
-    const t = await r.json().catch(() => null);
-    if (!r.ok || (t && t.status === "ERROR")) throw new Error("[tool_error] " + ((t && t.msg) || "Ragic HTTP " + r.status));
-    return { added: true };
+      const sc = await ragicGet(`${base}/metadata/schema?api`, key);
+      for (const st of sc.subtables || []) { const f = (st.fields || []).find(x => /^entreprises?$/i.test(String(x.fieldName || "").trim())); if (f) { col = String(f.fieldId); break; } }
+    } catch {}
+    const post = async body => {
+      let r;
+      try {
+        r = await fetch(`${base}/${id}?api&v=3&APIKey=` + encodeURIComponent(String(key).replace(/[^A-Za-z0-9+\/=_-]/g, "")),
+          { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body });
+      } catch (e) { throw new Error("[network] " + e.message); }
+      const txt = await r.text(); let t = null; try { t = JSON.parse(txt); } catch {}
+      if (r.status === 401 || r.status === 403) throw new Error("[auth] Écriture refusée par Ragic (clé API en lecture seule ?)");
+      if (!r.ok || (t && t.status === "ERROR")) throw new Error("[tool_error] Ragic : " + ((t && (t.msg || t.message)) || "HTTP " + r.status + " " + txt.slice(0, 120)));
+      return txt.slice(0, 160);
+    };
+    const tries = [`${col}_-1=` + encodeURIComponent(nom), `${col}_-1=` + encodeURIComponent(nom) + "&doLinkLoad=true&doFormula=true&doDefaultValue=true"];
+    let last = "";
+    for (const body of tries) {
+      last = await post(body);
+      const after = await readRows();
+      if (names(after).includes(nom.toLowerCase())) return { added: true, col };
+    }
+    throw new Error("[tool_error] Ragic a répondu sans créer la ligne (colonne " + col + ") : " + last);
   }
   throw new Error("[tool_error] Outil inconnu : " + tool);
 }
