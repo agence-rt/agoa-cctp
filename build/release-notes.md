@@ -1,1 +1,1 @@
-Déploiement n°131 — Ragic : ajout d'une entreprise consultée : colonne et sous-tableau détectés dans la fiche (identifiants de champ), second essai en JSON
+Déploiement n°132 — Ragic : ajout d'une entreprise consultée : envoi de la ligne complète (adresse, e-mail), trois essais et réponse Ragic dans le message

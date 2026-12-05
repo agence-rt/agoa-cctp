@@ -135,7 +135,7 @@ async function ragic(tool, input) {
     const before = await readRows();
     if (names(before).includes(nom.toLowerCase())) return { added: false, exists: true };
     // identifiant réel de la colonne « Entreprises » : lecture de la fiche avec les identifiants de champ (naming=EID), à défaut du schéma, à défaut 1001646
-    let col = "1001646", sub = "1001652", diag = "";
+    let col = "1001646", sub = "1001652", diag = "", cols = [];
     try {
       const je = await ragicGet(`${base}/${id}?api&v=3&naming=EID`, key), re = je[String(id)] || Object.values(je)[0] || {};
       const sk = Object.keys(re).find(k => /^_subtable_/.test(k) && Object.values(re[k] || {}).some(r => Object.values(r).some(v => before.length && String(v) === String(before[0].Entreprises))));
@@ -144,6 +144,7 @@ async function ragic(tool, input) {
         const row = Object.values(re[sk]).find(r => Object.values(r).some(v => String(v) === String(before[0].Entreprises)));
         const k = Object.keys(row).find(x => /^\d+$/.test(x) && String(row[x]) === String(before[0].Entreprises));
         if (k) col = k;
+        cols = Object.keys(row).filter(x => /^\d+$/.test(x));
         diag = " [sous-tableau " + sub + ", colonnes " + Object.keys(row).filter(x => /^\d+$/.test(x)).join("/") + "]";
       }
     } catch {}
@@ -160,9 +161,15 @@ async function ragic(tool, input) {
       const txt = await r.text(); let t = null; try { t = JSON.parse(txt); } catch {}
       if (r.status === 401 || r.status === 403) throw new Error("[auth] Écriture refusée par Ragic (clé API en lecture seule ?)");
       if (!r.ok || (t && t.status === "ERROR")) throw new Error("[tool_error] Ragic : " + ((t && (t.msg || t.message)) || "HTTP " + r.status + " " + txt.slice(0, 120)));
-      return (t && t.status ? t.status + " " + (t.msg || "") : "réponse " + r.status).slice(0, 80);
+      return (t && t.status ? t.status + " " + (t.msg || "") : "réponse " + r.status + " " + txt.replace(/\s+/g, " ").slice(0, 60)).slice(0, 110);
     };
-    const tries = [[`${col}_-1=` + encodeURIComponent(nom), false], [JSON.stringify({ ["_subtable_" + sub]: { "-1": { [col]: nom } } }), true]];
+    // ligne complète (les colonnes Adresse, E-mail… sont normalement chargées depuis la fiche Entreprises : on les envoie aussi)
+    const ids = cols.length >= 6 ? cols : [col];
+    const adr = String(input.adresse || ""), mail = String(input.email || "");
+    const vals = [nom, "No", "", adr, mail, adr ? nom + ", " + adr : nom];
+    const full = ids.map((c, i) => `${c}_-1=` + encodeURIComponent(vals[i] == null ? "" : vals[i])).join("&");
+    const jrow = Object.fromEntries(ids.map((c, i) => [c, vals[i] == null ? "" : vals[i]]));
+    const tries = [[full, false], [`${col}_-1=` + encodeURIComponent(nom), false], [JSON.stringify({ ["_subtable_" + sub]: { "-1": jrow } }), true]];
     let last = "";
     for (const [body, json] of tries) {
       last = await post(body, json);
