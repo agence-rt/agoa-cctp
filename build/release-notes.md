@@ -1,1 +1,1 @@
-Déploiement n°136 — Sous-dossier par entreprise dans 03 - RETOUR ENTREPRISES ; fichiers d'origine jamais modifiés (analyse suffixée _analyse) ; bandeau supérieur fixe
+Déploiement n°137 — Import d'un devis existant : deux fichiers, le PDF pour les titres et descriptifs et l'Excel pour les quantités (rapprochement par N° puis par désignation, lignes Excel non retrouvées signalées)

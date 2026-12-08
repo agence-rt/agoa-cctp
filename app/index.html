@@ -423,6 +423,10 @@ mark{background:#fff176;color:inherit;padding:0}
 .ana-sum .rk1 td:first-child{font-weight:700}.ana-sum .al{color:#9a3412;font-size:12px;display:block;text-align:left}.ana-sum .al.low{color:#1d4f8c}.ana-sum .opt{display:block;color:var(--muted);font-size:12px;text-align:left}.ana-sum h4{margin:6px 0}.ana-sum label{font-size:12.5px;color:var(--muted)}.ana-sum input{width:54px}
 .dv-r{display:block;padding:3px 12px}.dv-l{font-weight:700;color:var(--accent);background:var(--accent-soft);margin-top:6px;cursor:pointer}.dv-l input{margin-right:6px}
 .dv-c{font-weight:600}.dv-t{color:var(--accent)}.dv-a{color:var(--ink)}.dv-n{float:right;color:var(--muted);font-size:12px}
+.dev-files{display:grid;gap:8px;margin:4px 0 12px}
+.dev-f{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dev-fl{width:150px;font-weight:600;font-size:13.5px}.dev-fl small{display:block;font-weight:400;color:var(--muted,#777);font-size:12px}
+.dev-fn{font-size:13px;color:var(--muted,#777)}.dev-fn b{color:var(--ink,#222);font-weight:600}.dev-fn button{border:0;background:none;cursor:pointer;color:inherit;font-size:14px;padding:0 4px}
 .dev-opts{display:grid;gap:6px;margin:12px 0 0;font-size:13.5px}
 .docs-grid{display:grid;gap:10px;margin:12px 14px 14px}
 .doc-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:18px 20px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer;font:inherit}
@@ -1135,7 +1139,7 @@ const $=s=>document.querySelector(s)||(LIBWIN&&!LIBWIN.closed?LIBWIN.document.qu
 /* ---------- État ---------- */
 const KEY="atelier-cctp-v4", OLDKEY="atelier-cctp-364-v3";
 /* ---------- Pont Windows (application installée) : données, fichiers, mises à jour ---------- */
-const APP = {version: "0.136.0", deploiement: 136};
+const APP = {version: "0.137.0", deploiement: 137};
 const AG=window.agoa&&window.agoa.native?window.agoa:null;
 let UI={};
 const baseName=p=>String(p||"").split(/[\\/]/).pop();
@@ -3756,8 +3760,13 @@ function renderOptions(){
     <p class="hint">Une option ajoute des ouvrages éventuels ; une variante propose une solution alternative. Elles sont chiffrées à part du marché de base.</p>
     <button class="btn" id="optOvBtn">Gérer les options / variantes${nOv?` (${nOv})`:""}</button></div>
   <div class="dev-imp"><h4 style="margin-top:0">Importer un devis existant</h4>
-    <p class="hint">Importez le devis d'une entreprise (PDF ou Excel) : l'application reconstitue les lots, chapitres et articles, pour le transformer en CCTP et en BPU selon notre arborescence.</p>
-    <button class="btn" id="devBtn">Importer un PDF ou un Excel…</button><input type="file" id="devFile" accept=".pdf,.xlsx,.xls,.ods,.csv" hidden></div>
+    <p class="hint">Importez le devis d'une entreprise : l'application reconstitue les lots, chapitres et articles, pour le transformer en CCTP et en BPU selon notre arborescence. Fournissez le <b>PDF</b> pour les titres et les descriptifs, et l'<b>Excel</b> pour les quantités ; un seul des deux fichiers suffit aussi.</p>
+    <div class="dev-files">
+      <div class="dev-f"><span class="dev-fl">PDF du devis<small>titres et descriptifs</small></span><button class="btn" id="devPdfBtn">Choisir…</button><span class="dev-fn" id="devPdfN"></span></div>
+      <div class="dev-f"><span class="dev-fl">Excel du devis<small>quantités (et prix)</small></span><button class="btn" id="devXlsBtn">Choisir…</button><span class="dev-fn" id="devXlsN"></span></div>
+    </div>
+    <button class="btn primary" id="devGo">Analyser le devis</button>
+    <input type="file" id="devFileP" accept=".pdf" hidden><input type="file" id="devFileX" accept=".xlsx,.xls,.ods,.csv" hidden></div>
   ${AG&&AG.mailGet&&false?`<div class="dev-imp"><h4 style="margin-top:0">Messagerie (notifications de retour d'offre)</h4>
     <p class="hint">Quand une entreprise dépose son BPU dans le dossier retour, un mail récapitulatif part automatiquement. Avec Gmail / Google Workspace, utilisez un « mot de passe d'application ».</p>
     <div class="ogrid"><div class="field"><label for="mlHost">Serveur SMTP</label><input type="text" id="mlHost"></div><div class="field"><label for="mlPort">Port</label><input type="text" id="mlPort" style="max-width:90px"></div>
@@ -3792,7 +3801,7 @@ function renderOptions(){
   <h4>TVA</h4>
   <div class="field" style="max-width:260px"><label for="optTva">Taux de TVA par défaut</label><select id="optTva" data-opt="tvaDef">${tvSel(defTva())}</select></div>
   <p class="hint">Chaque article applique ce taux, sauf s'il a son propre taux choisi dans sa ligne de chiffrage.</p>`;
-  mlLoad();
+  mlLoad(); devPickUi();
 }
 $("#optBtn").onclick=()=>{renderOptions();$("#optDlg").showModal();};
 $("#optBody").addEventListener("click",e=>{if(e.target.closest("#optOvBtn"))openOv();});
@@ -5854,6 +5863,39 @@ function dvLots(B,prix,mode){
   return out;
 }
 let devLots=null, devSrc="";
+/* rapprochement : quantités (et unités, prix) de l'Excel reportées sur les lignes du PDF, par N° puis par désignation */
+const dvCodeN=c=>String(c||"").trim().replace(/[.)]$/,"").split(/[.\-]/).map(x=>x.replace(/^0+(?=\d)/,"").toLowerCase()).join(".");
+const dvTxtN=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+const dvToks=t=>dvTxtN(t).split(" ").filter(w=>w.length>1&&!/^(de|du|des|la|le|les|et|en|au|aux|un|une|pour|par|sur|avec|y|compris)$/.test(w));
+function dvMerge(pdfSheets,xlsSheets){
+  const X=[]; xlsSheets.forEach(sh=>sh.rows.forEach(r=>{if(r.q!=null||r.pu!=null||r.tot!=null||dvUnit(r.u)==="PM")X.push({...r,i:X.length,n:dvTxtN(r.label),t:new Set(dvToks(r.label)),cd:r.code?dvCodeN(r.code):""});}));
+  const used=new Set(), byCd={}; X.forEach(x=>{if(x.cd)(byCd[x.cd]=byCd[x.cd]||[]).push(x);});
+  const codesP=new Set(); pdfSheets.forEach(sh=>sh.rows.forEach(r=>{if(r.code)codesP.add(dvCodeN(r.code));}));
+  const codeOk=X.filter(x=>x.cd&&codesP.has(x.cd)).length>=Math.max(2,X.length*0.3); // les N° des deux fichiers concordent
+  let last=-1, hit=0, pdfPriced=0;
+  const sim=(a,b)=>{if(!a.size||!b.size)return 0;let c=0;a.forEach(w=>{if(b.has(w))c++;});return c/Math.min(a.size,b.size)*(Math.min(a.size,b.size)>=2?1:0.85);};
+  const pick=l=>l.filter(x=>!used.has(x.i)).sort((a,b)=>(a.i>last?0:1)-(b.i>last?0:1)||Math.abs(a.i-last)-Math.abs(b.i-last))[0];
+  const out=pdfSheets.map(sh=>({name:sh.name,rows:sh.rows.map(r=>{
+    if(r.num)pdfPriced++;
+    if(dvSkip(r.label)&&!r.code) return r;
+    let m=null;
+    if(codeOk&&r.code){m=pick(byCd[dvCodeN(r.code)]||[]);}
+    if(!m){const n=dvTxtN(r.label); if(n.length>=3) m=pick(X.filter(x=>x.n===n));}
+    if(!m){const t=new Set(dvToks(r.label)); if(t.size){let best=null,bs=0;
+      X.forEach(x=>{if(used.has(x.i)||(codeOk&&r.code&&x.cd&&x.cd!==dvCodeN(r.code)))return;const v=sim(t,x.t)-(x.i>last?0:0.05);if(v>bs){bs=v;best=x;}});
+      if(best&&bs>=0.8)m=best;}}
+    if(!m) return r;
+    used.add(m.i); last=m.i; hit++;
+    const q=m.q!=null?m.q:r.q, u=m.u||r.u, pu=m.pu!=null?m.pu:r.pu, tot=m.tot!=null?m.tot:(m.q!=null&&m.pu==null?null:r.tot);
+    return {...r,q,u,pu,tot,num:q!=null||pu!=null||tot!=null||dvUnit(u)==="PM",xq:true};})}));
+  const miss=X.filter(x=>!used.has(x.i));
+  return {sheets:out,stats:{xls:X.length,hit,miss,pdfPriced}};
+}
+var devPick={pdf:null,xls:null};
+function devPickUi(){ if(!devPick) return;
+  const f=(k,id)=>{const el=$(id);if(el)el.innerHTML=devPick[k]?`<b>${esc(devPick[k].name)}</b><button type="button" data-devclr="${k}" title="Retirer ce fichier">✕</button>`:"aucun fichier";};
+  f("pdf","#devPdfN"); f("xls","#devXlsN"); const g=$("#devGo"); if(g)g.disabled=!devPick.pdf&&!devPick.xls;
+}
 const dvCount=lots=>{let c=0,a=0;const va=l=>l.forEach(x=>{if(x.sub.length||isTitle(x))va(x.sub);else a++;});lots.forEach(l=>l.children.forEach(ch=>{c++;va(ch.art);}));return{lots:lots.length,ch:c,arts:a};};
 function dvTreeHtml(lots){
   let n=0,html=""; const MAX=500;
@@ -5864,17 +5906,28 @@ function dvTreeHtml(lots){
   const tot=dvCount(lots).arts; if(n>=MAX) html+=`<div class="dv-r hint" style="padding-left:22px">… et d'autres lignes (aperçu limité)</div>`;
   return html;
 }
-async function devAnalyse(file){
-  const name=file.name, ext=(name.split(".").pop()||"").toLowerCase();
+async function devAnalyse(pdf,xls){
+  if(pdf&&!xls&&!/\.pdf$/i.test(pdf.name)){xls=pdf;pdf=null;}
+  if(!pdf&&!xls) return;
   toast("Analyse du devis…");
-  let sheets;
-  try{sheets=ext==="pdf"?await pdfEntries(file):await xlsxEntries(file);}
-  catch(e){console.error(e);toast(e&&e.message&&!/^(pdfjs|xlsx)$/.test(e.message)?e.message:"Ce fichier n'a pas pu être lu.");return;}
+  const err=(e,f)=>{console.error(e);toast(e&&e.message&&!/^(pdfjs|xlsx)$/.test(e.message)?`${f.name} : ${e.message}`:`${f.name} n'a pas pu être lu.`);};
+  let sheets, merge=null, xs=null;
+  try{sheets=pdf?await pdfEntries(pdf):await xlsxEntries(xls);}catch(e){err(e,pdf||xls);return;}
+  if(pdf&&xls){
+    try{xs=await xlsxEntries(xls);}catch(e){err(e,xls);return;}
+    merge=dvMerge(sheets,xs); sheets=merge.sheets;
+  }
   const B=dvBuild(sheets,(state.op&&state.op.objet)||"");
   const prix=true, lots=dvLots(B,prix,"auto"); const c=dvCount(lots);
-  if(!c.arts){toast("Aucune ligne de devis n'a été reconnue dans ce fichier.");return;}
+  if(!c.arts){toast("Aucune ligne de devis n'a été reconnue"+(pdf&&xls?" dans ces fichiers.":" dans ce fichier."));return;}
+  const name=[pdf,xls].filter(Boolean).map(f=>f.name).join(" + ");
   devSrc=name; devLots={B,lots};
-  $("#devInfo").innerHTML=`<b>${esc(name)}</b> : ${c.lots} lot${c.lots>1?"s":""}, ${c.ch} chapitre${c.ch>1?"s":""}, ${c.arts} article${c.arts>1?"s":""} reconnus. Vérifiez la structure avant d'importer ; vous pourrez tout retoucher ensuite dans la rédaction.`;
+  let mi="";
+  if(merge){const st=merge.stats, ms=st.miss;
+    mi=`<br>Quantités de l'Excel : <b>${st.hit}</b> ligne${st.hit>1?"s":""} sur ${st.xls} rattachée${st.hit>1?"s":""} aux articles du PDF.`+
+      (ms.length?` <span style="color:var(--ochre)">${ms.length} ligne${ms.length>1?"s":""} chiffrée${ms.length>1?"s":""} de l'Excel non retrouvée${ms.length>1?"s":""} dans le PDF</span> : ${ms.slice(0,4).map(x=>"« "+esc((x.code?x.code+" ":"")+String(x.label).slice(0,60))+" »").join(", ")}${ms.length>4?"…":""}`:"")+
+      (!st.hit?` <span style="color:var(--ochre)">Aucune correspondance : vérifiez que les deux fichiers portent sur le même devis.</span>`:"");}
+  $("#devInfo").innerHTML=`<b>${esc(name)}</b> : ${c.lots} lot${c.lots>1?"s":""}, ${c.ch} chapitre${c.ch>1?"s":""}, ${c.arts} article${c.arts>1?"s":""} reconnus.${mi}<br>Vérifiez la structure avant d'importer ; vous pourrez tout retoucher ensuite dans la rédaction.`;
   $("#devPrix").checked=true; $("#devLvl").value="auto"; $("#devTree").innerHTML=dvTreeHtml(lots);
   const empty=state.data.length===1&&countArts(state.data[0])<=2&&/^(Nouvel article|Nouveau sous-chapitre)$/i.test((firstList()||[{}])[0].titre||"");
   document.querySelector(`input[name="devMode"][value="${empty?"replace":"add"}"]`).checked=true;
@@ -5894,10 +5947,16 @@ $("#devOk").onclick=async()=>{
   else state.data.push(...lots);
   ensureNodeIds(); renumberAll(); const f=firstId(); const first=lots[0]; state.sel=first.nid||f; state.view="redaction";
   $("#devDlg").close(); $("#optDlg").open&&$("#optDlg").close(); devLots=null; save(); refresh(); show("redaction"); selectNode(first.nid);
+  devPick.pdf=devPick.xls=null;
   toast(`Devis importé : ${lots.length} lot${lots.length>1?"s":""} ajouté${lots.length>1?"s":""} à l'arborescence`);
 };
-$("#optBody").addEventListener("click",e=>{if(e.target.closest("#devBtn"))$("#devFile").click();});
-$("#optBody").addEventListener("change",e=>{if(e.target.id==="devFile"&&e.target.files[0]){const f=e.target.files[0];e.target.value="";devAnalyse(f);}});
+$("#optBody").addEventListener("click",e=>{
+  if(e.target.closest("#devPdfBtn"))$("#devFileP").click();
+  else if(e.target.closest("#devXlsBtn"))$("#devFileX").click();
+  else if(e.target.closest("[data-devclr]")){devPick[e.target.closest("[data-devclr]").dataset.devclr]=null;devPickUi();}
+  else if(e.target.closest("#devGo"))devAnalyse(devPick.pdf,devPick.xls);});
+$("#optBody").addEventListener("change",e=>{const k=e.target.id==="devFileP"?"pdf":e.target.id==="devFileX"?"xls":null;
+  if(k&&e.target.files[0]){devPick[k]=e.target.files[0];e.target.value="";devPickUi();}});
 
 /* ---------- Navigation ---------- */
 function show(view){
