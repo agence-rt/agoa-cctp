@@ -1147,7 +1147,7 @@ const $=s=>document.querySelector(s)||(LIBWIN&&!LIBWIN.closed?LIBWIN.document.qu
 /* ---------- État ---------- */
 const KEY="atelier-cctp-v4", OLDKEY="atelier-cctp-364-v3";
 /* ---------- Pont Windows (application installée) : données, fichiers, mises à jour ---------- */
-const APP = {version: "0.142.0", deploiement: 142};
+const APP = {version: "0.143.0", deploiement: 143};
 const AG=window.agoa&&window.agoa.native?window.agoa:null;
 let UI={};
 const baseName=p=>String(p||"").split(/[\\/]/).pop();
@@ -3435,7 +3435,8 @@ function buildSynthPdf(J,info){
     ovl().filter(o4=>{const O=M.ov[o4.id];return O&&(O.est.in||O.est.base||E.some(e=>O.e[e.id].in||O.e[e.id].base))&&ovHomeIdx(M,o4)===k;}).forEach(o4=>{
       const O=M.ov[o4.id],c=ovC(o4),bg=hexRgb(c.bg),fg=hexRgb(c.fg),nh=x=>x.in-x.base,nt=x=>x.inT-x.baseT,oo=E.map(e=>!!M.lots[li].out[e.id]);
       sr(ovLab(o4),[],{b:true,fill:bg,c:fg,tab:bg,ov:1,head:1});
-      sr("Total HT",E.map(e=>sgnE(nh(O.e[e.id]))),{b:true,fill:bg,c:fg,tab:bg,ov:1,out:oo});
+      if(E.some(e=>O.e[e.id].base)||O.est.base){sr("Base à déduire (ouvrages du marché de base remplacés)",E.map(e=>"-"+nE(O.e[e.id].base)),{fill:bg,c:fg,tab:bg,ov:1,ind:3,out:oo});sr(`Ouvrages de ${ovWhat(o4)}`,E.map(e=>"+"+nE(O.e[e.id].in)),{fill:bg,c:fg,tab:bg,ov:1,ind:3,out:oo});}
+      sr(E.some(e=>O.e[e.id].base)?"Total HT (plus-value / moins-value)":"Total HT",E.map(e=>sgnE(nh(O.e[e.id]))),{b:true,fill:bg,c:fg,tab:bg,ov:1,out:oo});
       sr("TVA",E.map(e=>sgnE(nt(O.e[e.id])-nh(O.e[e.id]))),{fill:bg,c:fg,tab:bg,ov:1,sz:sfs-0.5,it:true,out:oo});
       sr("Total TTC",E.map(e=>sgnE(nt(O.e[e.id]))),{b:true,fill:bg,c:fg,tab:bg,ov:1,out:oo});});
   });
@@ -3705,7 +3706,8 @@ function buildSynthDocx(info){
     ovl().filter(o4=>{const O=M.ov[o4.id];return O&&(O.est.in||O.est.base||E.some(e=>O.e[e.id].in||O.e[e.id].base))&&ovHomeIdx(M,o4)===k;}).forEach(o4=>{
       const O=M.ov[o4.id],c=ovC(o4),bg=c.bg.slice(1),fg=c.fg.slice(1),nh=x=>x.in-x.base,nt=x=>x.inT-x.baseT,oo=E.map(e=>!!M.lots[li].out[e.id]), v=f=>E.map((e,j)=>oo[j]?"":sgn(f(O.e[e.id])));
       sr(ovLab(o4),[],{b:1,fill:bg,col:fg,tab:bg,ov:1,head:1});
-      sr("Total HT",v(nh),{b:1,fill:bg,col:fg,tab:bg,ov:1});
+      if(E.some(e=>O.e[e.id].base)||O.est.base){sr("Base à déduire (ouvrages du marché de base remplacés)",E.map((e,j)=>oo[j]?"":"-"+eur(O.e[e.id].base)),{fill:bg,col:fg,tab:bg,ov:1,ind:170});sr(`Ouvrages de ${ovWhat(o4)}`,E.map((e,j)=>oo[j]?"":"+"+eur(O.e[e.id].in)),{fill:bg,col:fg,tab:bg,ov:1,ind:170});}
+      sr(E.some(e=>O.e[e.id].base)?"Total HT (plus-value / moins-value)":"Total HT",v(nh),{b:1,fill:bg,col:fg,tab:bg,ov:1});
       sr("TVA",v(x=>nt(x)-nh(x)),{fill:bg,col:fg,tab:bg,ov:1,sm:1,i:1});
       sr("Total TTC",v(nt),{b:1,fill:bg,col:fg,tab:bg,ov:1});});
   });
