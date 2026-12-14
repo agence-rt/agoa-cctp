@@ -465,7 +465,7 @@ td .ec.up{color:var(--ochre)}
 .synth h3{font-size:15px;font-weight:650;margin:28px 0 10px}
 .synth p.body{font-family:var(--doc);font-size:16px;line-height:1.65;max-width:68ch}
 .synth td,.synth th{font-size:14px}
-.syn-b .rte.syn-rte{min-height:52px;max-height:none;resize:none}.syn-rte{border:1px solid var(--line);border-radius:0 0 6px 6px;padding:8px 10px;background:#fff;font-family:var(--doc);font-size:15px;line-height:1.5}.syn-rte[data-syk=reco],.syn-rte[data-syk=sign]{font-weight:700}.syn-ed .rte-bar{position:sticky;top:var(--hdr,0px);z-index:6;margin-top:6px}.syn-b{margin:10px 0}
+.syn-b .rte.syn-rte{min-height:52px;max-height:none;resize:none}.syn-rte{border:1px solid var(--line);border-radius:0 0 6px 6px;padding:8px 10px;background:#fff;font-family:var(--doc);font-size:15px;line-height:1.5}.syn-rte[data-syk=reco],.syn-rte[data-syk=sign]{font-weight:700}.syn-ed .rte-bar{position:sticky;top:var(--hdr,0px);z-index:6;margin-top:6px}.syn-b{margin:10px 0}.syn-sc{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:8px 0}.syn-scH{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.syn-scH input{max-width:220px}
 .syn-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}.syn-ret{margin-left:auto;font-size:13px;color:var(--muted)}
 .uchg{font-size:10px;font-style:italic;color:var(--ochre,#b35a0e);margin-left:2px;white-space:nowrap}
 .stab{width:100%;border-collapse:collapse}.stab th{background:var(--accent-soft,#fbe8e8);text-align:left;padding:7px 8px;font-size:13px}.stab th.n,.stab td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -1147,7 +1147,7 @@ const $=s=>document.querySelector(s)||(LIBWIN&&!LIBWIN.closed?LIBWIN.document.qu
 /* ---------- État ---------- */
 const KEY="atelier-cctp-v4", OLDKEY="atelier-cctp-364-v3";
 /* ---------- Pont Windows (application installée) : données, fichiers, mises à jour ---------- */
-const APP = {version: "0.138.0", deploiement: 138};
+const APP = {version: "0.139.0", deploiement: 139};
 const AG=window.agoa&&window.agoa.native?window.agoa:null;
 let UI={};
 const baseName=p=>String(p||"").split(/[\\/]/).pop();
@@ -3434,10 +3434,16 @@ function buildSynthPdf(J,info){
     sr(`Sous-total lot ${pad(li+1)} HT`,ht.map(nE),{b:true,fill:lp,c:ls,out:OUT,tab:lp});
   });
   const vals=(o3,sfx)=>E.map(e=>nE(o3[e.id+(sfx||"")]));
+  const SCN=scenAll(M);
+  if(SCN.length){SCN.forEach(c=>{SP.push({gap:4}); SP.push({mark:"frameStart"});
+    sr(`${c.nom} : ${c.desc}`,[],{b:true,fill:TGP});
+    sr("TOTAL HT",c.r.ht.map(nE),{b:true,out:c.r.out}); sr("TVA",c.r.ttc.map((v,j)=>nE(v-c.r.ht[j])),{sz:sfs-0.5,it:true,out:c.r.out});
+    sr("TOTAL TTC",c.r.ttc.map(nE),{b:true,fill:TGP,out:c.r.out}); SP.push({mark:"frameEnd"});});}
+  else{
   SP.push({gap:4}); SP.push({mark:"frameStart"}); sr("TOTAL HT",vals(T0),{b:true,fill:TGP});
   if(V0.est||E.some(e=>V0[e.id])){sr("dont parties communes (HT)",vals(C0),{ind:3,sz:sfs-0.5});sr("dont lots à charge privative (HT)",vals(V0),{ind:3,sz:sfs-0.5});}
   Object.keys(T0.rt).map(Number).sort((a,b)=>b-a).forEach(tx=>{const Rr=T0.rt[tx];sr(`TVA à ${pct(tx)}`,E.map(e=>nE(Rr.e[e.id]*tx/100)),{sz:sfs-0.5,it:true});});
-  sr("TOTAL TTC",vals(T0,"T"),{b:true,fill:TGP}); SP.push({mark:"frameEnd"});
+  sr("TOTAL TTC",vals(T0,"T"),{b:true,fill:TGP}); SP.push({mark:"frameEnd"});}
   const rowLines=s2=>{font(s2.o2.b?"bold":"normal",s2.o2.sz||sfs,s2.o2.c);return doc.splitTextToSize(wa(s2.lab),labW-4-(s2.o2.ind||0)-(s2.tc?TB:0)).slice(0,2);};
   const rowH=s2=>s2.gap?s2.gap:s2.mark?0:Math.max(6,rowLines(s2).length*4+2);
   const tblH=7+SP.reduce((a,s2)=>a+rowH(s2),0);
@@ -3574,6 +3580,25 @@ function buildSynthPdf(J,info){
   Object.keys(T0.rt).map(Number).sort((a,b)=>b-a).forEach(tx=>{const Rr=T0.rt[tx];tl(`TVA à ${pct(tx)}`,e=>Rr.e[e.id]*tx/100,false);});
   tl("TOTAL TTC",e=>T0[e.id+"T"],true);
   doc.setDrawColor(TGD[0],TGD[1],TGD[2]);doc.setLineWidth(0.45);doc.rect(L,yT,W,y-yT);y+=3;
+  /* options et variantes : ouvrages à déduire / ajoutés et plus-values, pour chaque entreprise */
+  {const OVL=ovl().filter(o4=>{const O=M.ov[o4.id];return O&&(O.est.in||O.est.base||E.some(e=>O.e[e.id].in||O.e[e.id].base));});
+  if(OVL.length){
+    const all=[];M.lots.forEach(({li,rows})=>rows.forEach(w=>{if(w.leaf&&!w.ex)all.push({w,li});}));
+    y+=3; gneed(16); font("bold",fs+2,TGD); doc.text("OPTIONS ET VARIANTES",L,y+3.5); font("normal",fs,MUTED); doc.text(wa("Plus-values (+) et moins-values (-), non comprises dans le total ci-dessus"),L+46,y+3.5); y+=6.5;
+    OVL.forEach(o4=>{const O=M.ov[o4.id],c=ovC(o4),bg=hexRgb(c.bg),fg=hexRgb(c.fg),bas=all.filter(x=>ovOf(x.w.o).base.includes(o4.id)),inn=all.filter(x=>ovOf(x.w.o).in===o4.id), y0=y;
+      const band=(t,b)=>{const h=5.4;gneed(h+6);fill(bg);doc.rect(L,y,W,h,"F");font(b?"bold":"italic",fs+(b?0.6:0),fg);doc.text(wa(t),xs.des+1,y+3.9);sepV(y,h);y+=h;};
+      const art=(x,neg)=>{const w=x.w,h=4.6,ot=M.lots[x.li].out;gneed(h);font("normal",fs,INK);doc.text(wa(w.o.code||""),xs.code+1,y+3.3);doc.text(fit(w.o.titre,cDes-5),xs.des+3,y+3.3);
+        doc.text(wa(fq(w.q,w.o.u)),xs.q+cQ-1,y+3.3,{align:"right"});doc.text(wa(w.o.u||""),xs.u+cU/2,y+3.3,{align:"center"});
+        E.forEach((e,j)=>{if(ot[e.id])return;if(w.miss[j]||w.p[j]==null){doc.text("-",xmt(j)+cEm-1,y+3.3,{align:"right"});return;}
+          if(showPU)doc.text(eurS(w.p[j]),xp(j)+cEp-1,y+3.3,{align:"right"});doc.text((neg?"-":"")+eurS(w.a[j]),xmt(j)+cEm-1,y+3.3,{align:"right"});});sepV(y,h);y+=h;};
+      const sum=(t,get,b,it)=>{const h=5.2;gneed(h);fill(bg);doc.rect(L,y,W,h,"F");font(b?"bold":(it?"italic":"normal"),fs,fg);doc.text(wa(t),xs.des+1,y+3.7);E.forEach((e,j)=>doc.text(get(e),xmt(j)+cEm-1,y+3.7,{align:"right"}));sepV(y,h);y+=h;};
+      band(ovLab(o4),true);
+      if(bas.length){band("Ouvrages du marché de base à déduire");bas.forEach(x=>art(x,true));sum("Sous-total de la déduction",e=>"-"+eurS(O.e[e.id].base));}
+      band(`Ouvrages de ${ovWhat(o4)}`);inn.forEach(x=>art(x,false));sum(`Somme de ${ovWhat(o4)}`,e=>eurS(O.e[e.id].in));
+      sum(`TOTAL ${ovLab(o4).toUpperCase()} - ${bas.length?"plus-value / moins-value ":""}HT`,e=>sgnE(O.e[e.id].in-O.e[e.id].base),true);
+      sum("TVA",e=>sgnE((O.e[e.id].inT-O.e[e.id].baseT)-(O.e[e.id].in-O.e[e.id].base)),false,true);
+      sum("TOTAL TTC",e=>sgnE(O.e[e.id].inT-O.e[e.id].baseT),true);
+      doc.setDrawColor(fg[0],fg[1],fg[2]);doc.setLineWidth(0.4);doc.rect(L,y0,W,y-y0);y+=3;});}}
 
   /* en-têtes et pieds : pages de la lettre = pied du modèle (« Page 1 sur 2 » à droite) ; annexes = en-tête habituel */
   const N=doc.getNumberOfPages();
@@ -3674,12 +3699,17 @@ function buildSynthDocx(info){
     rows.forEach((w,wi)=>{if(w.k!=="ch"||w.d>0||w.ex||!w.sub||anaOvOnly(rows,wi))return;sr(`${w.o.titre}`,E.map((e,j)=>OUT[j]?"":eur(w.sub.e[e.id].ht)),{ind:170,tab:lp});});
     sr(`Sous-total lot ${pad(li+1)} HT`,E.map((e,j)=>OUT[j]?"":eur(tot.e[e.id].ht)),{b:1,fill:lp,col:ls,tab:lp});
   });
+  const tv=(o3,sfx)=>E.map(e=>eur(o3[e.id+(sfx||"")])), SCN=scenAll(M);
+  if(SCN.length){SCN.forEach(c=>{SR.push({gap:1});
+    sr(`${c.nom} : ${c.desc}`,[],{b:1,fill:TGP,box:"T",sc:1});
+    sr("TOTAL HT",c.r.ht.map((v,j)=>c.r.out[j]?"":eur(v)),{b:1,box:"M"}); sr("TVA",c.r.ttc.map((v,j)=>c.r.out[j]?"":eur(v-c.r.ht[j])),{box:"M",sm:1,i:1});
+    sr("TOTAL TTC",c.r.ttc.map((v,j)=>c.r.out[j]?"":eur(v)),{b:1,fill:TGP,box:"B"});});}
+  else{
   SR.push({gap:1});
-  const tv=(o3,sfx)=>E.map(e=>eur(o3[e.id+(sfx||"")]));
   sr("TOTAL HT",tv(T0),{b:1,fill:TGP,box:"T"});
   if(V0.est||E.some(e=>V0[e.id])){sr("dont parties communes (HT)",tv(C0),{ind:170,box:"M",sm:1});sr("dont lots à charge privative (HT)",tv(V0),{ind:170,box:"M",sm:1});}
   Object.keys(T0.rt).map(Number).sort((a,b)=>b-a).forEach(tx=>{const Rr=T0.rt[tx];sr(`TVA à ${pct(tx)}`,E.map(e=>eur(Rr.e[e.id]*tx/100)),{box:"M",sm:1,i:1});});
-  sr("TOTAL TTC",tv(T0,"T"),{b:1,fill:TGP,box:"B"});
+  sr("TOTAL TTC",tv(T0,"T"),{b:1,fill:TGP,box:"B"});}
   const sRows=SR.filter(x=>!x.gap).length; let ri=0;
   const synthTable=()=>table(wS,SR.map(x=>{
     if(x.hdr)return trow([cell("",{w:tbW,fill:TGP,keep:1}),cell("Lot / chapitre",{w:lw-tbW,b:1,sz:sz1,fill:TGP,col:TGD,keep:1}),...E.map(e=>cell(entShort(e),{w:cwd,al:"right",b:1,sz:sz1,fill:TGP,col:TGD,keep:1}))],{hdr:1});
@@ -3687,7 +3717,7 @@ function buildSynthDocx(info){
     const keep=++ri<sRows-0&&true, f=x.f, bx=f.box, sz=f.sm?sz1-0.5:sz1, bT=bx==="T", bB=bx==="B";
     const mk=(w,al,i,last)=>({w,al,sz,b:f.b,i:f.i,col:f.col,fill:f.fill,keep:1,bT:bT,bB:bB,bL:false,bR:!!bx&&last,ind:i===0?f.ind:0});
     return trow([cell("",{w:tbW,sz:4,fill:f.tab||f.fill,keep:1,bT:bT,bB:bB,bL:!!bx,bef:0,aft:0}),cell(x.lab,mk(lw-tbW,"left",0,false)),...E.map((e,j)=>cell(x.vals[j]||"",mk(cwd,"right",j+1,j===n-1)))]);}));
-  const synthNames=()=>{const k=SR.findIndex(x=>x.lab==="TOTAL HT"), L2=SR.slice(0,k<0?SR.length:k).filter(x=>!x.hdr&&!(x.lab&&/^Sous-total/.test(x.lab)));
+  const synthNames=()=>{const k=SR.findIndex(x=>x.lab==="TOTAL HT"||(x.f&&x.f.sc)), L2=SR.slice(0,k<0?SR.length:k).filter(x=>!x.hdr&&!(x.lab&&/^Sous-total/.test(x.lab)));
     return table([tbW,WL-tbW],[{hdr:1},...L2].map(x=>{
       if(x.hdr)return trow([cell("",{w:tbW,fill:TGP,keep:1}),cell("Lot / chapitre",{w:WL-tbW,b:1,sz:sz1,fill:TGP,col:TGD,keep:1})],{hdr:1});
       if(x.gap)return trow([cell("",{w:tbW,sz:4,keep:1,bef:0,aft:0}),cell("",{w:WL-tbW,sz:4,keep:1,bef:0,aft:0})]);
@@ -3780,6 +3810,27 @@ function buildSynthDocx(info){
   GR.push(totRow("TOTAL HT du marché de base",e=>T0[e.id],true));
   Object.keys(T0.rt).map(Number).sort((a,b)=>b-a).forEach(tx=>{const Rr=T0.rt[tx];GR.push(totRow(`TVA à ${pct(tx)}`,e=>Rr.e[e.id]*tx/100,false));});
   GR.push(totRow("TOTAL TTC",e=>T0[e.id+"T"],true));
+  {const OVL=ovl().filter(o4=>{const O=M.ov[o4.id];return O&&(O.est.in||O.est.base||E.some(e=>O.e[e.id].in||O.e[e.id].base));});
+  if(OVL.length){
+    const all=[];M.lots.forEach(({li,rows})=>rows.forEach(w=>{if(w.leaf&&!w.ex)all.push({w,li});}));
+    GR.push(gtr([cell("",{w:TW-cTab,span:nc-1,sz:5,bef:0,aft:0})]));
+    curTab=null; GR.push(gtr([cell("OPTIONS ET VARIANTES",{w:TW-cTab,span:nc-1,b:1,sz:szg+1.5,col:TGD,bef:60,aft:20,keep:1})]));
+    OVL.forEach(o4=>{const O=M.ov[o4.id],c=ovC(o4),bg=c.bg.slice(1),fg=c.fg.slice(1),bas=all.filter(x=>ovOf(x.w.o).base.includes(o4.id)),inn=all.filter(x=>ovOf(x.w.o).in===o4.id);
+      curTab=bg;
+      const band=(t,b)=>GR.push(gtr([cell(t,{w:TW-cTab,span:nc-1,b:b,i:!b,sz:szg+(b?0.8:0),fill:bg,col:fg,bef:30,aft:30,keep:1})]));
+      const art=(x,neg)=>{const w=x.w,ot=M.lots[x.li].out;
+        const ents=E.flatMap((e,j)=>{const o5=ot[e.id],m=o5||w.miss[j]||w.p[j]==null,ct=o5?"":(m?"-":(neg?"-":"")+eur(w.a[j])),cp=o5||m?"":eur(w.p[j]);
+          return showPU?[cell("",{w:cEq,sz:szg}),cell(cp,{w:cEp,al:"right",sz:szg}),cell(ct,{w:cEm,al:"right",sz:szg})]:[cell("",{w:cEq,sz:szg}),cell(ct,{w:cEm,al:"right",sz:szg})];});
+        GR.push(rowG(w.o.code||"",w.o.titre,fq(w.q,w.o.u),w.o.u||"",ents,{ind:70}));};
+      const sum=(lab,get,b,it)=>GR.push(gtr([cell("",{w:cCode,fill:bg}),cell(lab,{w:cDes,b:b,i:it,sz:szg,fill:bg,col:fg}),cell("",{w:cQ,fill:bg}),cell("",{w:cU,fill:bg}),
+        ...E.flatMap(e=>{const cc={sz:szg,b:b,i:it,fill:bg,col:fg};return showPU?[cell("",Object.assign({w:cEq},cc)),cell("",Object.assign({w:cEp},cc)),cell(get(e),Object.assign({w:cEm,al:"right"},cc))]:[cell("",Object.assign({w:cEq},cc)),cell(get(e),Object.assign({w:cEm,al:"right"},cc))];})]));
+      band(ovLab(o4),1);
+      if(bas.length){band("Ouvrages du marché de base à déduire");bas.forEach(x=>art(x,true));sum("Sous-total de la déduction",e=>"-"+eur(O.e[e.id].base),1);}
+      band(`Ouvrages de ${ovWhat(o4)}`);inn.forEach(x=>art(x,false));sum(`Somme de ${ovWhat(o4)}`,e=>eur(O.e[e.id].in),1);
+      sum(`TOTAL ${ovLab(o4).toUpperCase()} - ${bas.length?"plus-value / moins-value ":""}HT`,e=>sgn(O.e[e.id].in-O.e[e.id].base),1);
+      sum("TVA",e=>sgn((O.e[e.id].inT-O.e[e.id].baseT)-(O.e[e.id].in-O.e[e.id].base)),0,1);
+      sum("TOTAL TTC",e=>sgn(O.e[e.id].inT-O.e[e.id].baseT),1);
+      curTab=null; GR.push(gtr([cell("",{w:TW-cTab,span:nc-1,sz:5,bef:0,aft:0})]));});}}
   body.push(table(wG,GR,{grid:1}));
   /* --- assemblage du paquet --- */
   const NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"';
@@ -5049,6 +5100,23 @@ function synText(k,D){const S=synObj(); if(k==="letter"&&S.txt.letter==null)retu
 
 /* ---------- Synthèse ---------- */
 /* Lignes du tableau de synthèse : lot / chapitre / sous-chapitre / sous-total du lot (HT, TVA, TTC) / total des lots TTC */
+/* Calculs de la synthèse : combinaisons de lots + options/variantes, chiffrées pour chaque entreprise */
+function scenCalc(M,sc){
+  const E=M.E, ids=new Set(sc.lots||[]), ovs=new Set(sc.ovs||[]), r={ht:E.map(()=>0),ttc:E.map(()=>0),out:E.map(()=>false)};
+  M.lots.forEach(x=>{ if(!ids.has(x.l.id))return;
+    E.forEach((e,j)=>{if(x.out[e.id]){r.out[j]=true;return;} r.ht[j]+=x.tot.e[e.id].ht; r.ttc[j]+=x.tot.e[e.id].ttc;});
+    x.rows.forEach(w=>{ if(!w.leaf||w.ex)return; const oc=ovOf(w.o); if(!oc.in&&!oc.base.length)return; const k=1+tvaOf(w.o,null)/100;
+      E.forEach((e,j)=>{ if(r.out[j]||w.a[j]==null)return;
+        if(oc.in&&ovs.has(oc.in)){r.ht[j]+=w.a[j];r.ttc[j]+=w.a[j]*k;}
+        oc.base.forEach(id=>{if(ovs.has(id)){r.ht[j]-=w.a[j];r.ttc[j]-=w.a[j]*k;}}); }); }); });
+  E.forEach((e,j)=>{if(!(r.ht[j]!==0||r.ttc[j]!==0))r.out[j]=true;});
+  return r;
+}
+function scenDesc(M,sc){
+  const a=M.lots.filter(x=>(sc.lots||[]).includes(x.l.id)).map(x=>"Lot "+pad(x.li+1)), b=ovl().filter(o=>(sc.ovs||[]).includes(o.id)).map(ovShort);
+  return [...a,...b].join(" + ")||"aucun lot sélectionné";
+}
+const scenAll=M=>(synObj().scen||[]).map((sc,i)=>({sc,i,nom:sc.nom||("Calcul "+(i+1)),desc:scenDesc(M,sc),r:scenCalc(M,sc)}));
 function synRows(M){
   const E=M.E, R=[], bestOf=v=>{let b=-1,m=Infinity;v.forEach((x,j)=>{if(x>0&&x<m){m=x;b=j;}});return b;};
   M.lots.forEach(({l,li,rows,tot,n})=>{
@@ -5062,9 +5130,21 @@ function synRows(M){
     R.push({k:"tva",lab:"TVA",v:E.map((e,j)=>ttc[j]-ht[j]),out:OUT});
     R.push({k:"ttc",lab:`Sous-total lot ${pad(li+1)} TTC`,v:ttc,out:OUT,best:bestOf(ttc)});
   });
-  const T=anaSums(M,()=>true), tt=E.map(e=>T[e.id+"T"]);
-  R.push({k:"tot",lab:"Total des lots TTC",v:tt,out:E.map(e=>!(T[e.id+"T"]>0)),best:bestOf(tt)});
+  const T=anaSums(M,()=>true), tt=E.map(e=>T[e.id+"T"]), SCN=scenAll(M);
+  if(SCN.length)SCN.forEach(c=>{const nm=`${c.nom} (${c.desc})`;
+    R.push({k:"sub",lab:nm+" – HT",v:c.r.ht,out:c.r.out,best:bestOf(c.r.ht.map((v,j)=>c.r.out[j]?0:v))});
+    R.push({k:"tva",lab:"TVA",v:c.r.ttc.map((v,j)=>v-c.r.ht[j]),out:c.r.out});
+    R.push({k:"tot",lab:nm+" – TTC",v:c.r.ttc,out:c.r.out,best:bestOf(c.r.ttc.map((v,j)=>c.r.out[j]?0:v))});});
+  else R.push({k:"tot",lab:"Total des lots TTC",v:tt,out:E.map(e=>!(T[e.id+"T"]>0)),best:bestOf(tt)});
   return R;
+}
+function scenHtml(M,S){
+  const OV=ovl(), sc=S.scen||[];
+  return `<details class="syn-ed" open><summary>Calculs de la synthèse (lots, options et variantes à additionner)</summary>
+   <p class="hint">Chaque calcul additionne, pour chaque entreprise, les lots cochés et les options / variantes cochées (une variante remplace les ouvrages de base qu'elle décompte). Sans calcul, la synthèse affiche le total de tous les lots.</p>
+   ${sc.map((c,i)=>`<div class="syn-sc"><div class="syn-scH"><input type="text" data-scn="${i}" value="${esc(c.nom||"")}" placeholder="Calcul ${i+1}" aria-label="Nom du calcul"> <button class="btn sm" data-scdel="${i}">Supprimer</button> <span class="hint">${esc(scenDesc(M,c))}</span></div>
+     <div class="syn-dv">${M.lots.map(x=>`<label class="chk"><input type="checkbox" data-scl="${i}" value="${esc(x.l.id)}" ${(c.lots||[]).includes(x.l.id)?"checked":""}> Lot ${pad(x.li+1)} ${esc(x.l.titre)}</label>`).join("")}${OV.map(o=>`<label class="chk" style="color:${ovC(o).fg}"><input type="checkbox" data-sco="${i}" value="${esc(o.id)}" ${(c.ovs||[]).includes(o.id)?"checked":""}> ${esc(ovLab(o))}</label>`).join("")}</div></div>`).join("")}
+   <button class="btn sm" id="scAdd">Ajouter un calcul</button></details>`;
 }
 function renderSynth(){
   const ents=offers(), o=state.op;
@@ -5079,6 +5159,7 @@ function renderSynth(){
 <label class="chk" style="margin-left:14px" title="Surligne en orange (plus cher) ou en bleu (moins cher) les prix qui s'écartent de la moyenne dans le tableau comparatif global du PDF"><input type="checkbox" id="syEcart" ${S.noEcart?"":"checked"}> Afficher les couleurs d'écart de prix</label>
 <label class="chk" style="margin-left:14px" title="Ajoute en rouge, avant la formule de politesse, la mise en garde sur l'absence des diagnostics plomb et amiante"><input type="checkbox" id="syDiag" ${S.diag===false?"":"checked"}> Paragraphe sur les diagnostics avant travaux (en rouge)</label>
 </div>
+   ${scenHtml(M,S)}
    <details class="syn-ed" open><summary>Lettre d'analyse des offres (première page du PDF)</summary>
    <div class="syn-b"><label for="sy-date">Date de la lettre</label><input type="text" id="sy-date" value="${esc(S.date||dateFr())}"> <label for="sy-lieu" style="margin-left:10px">Lieu</label><input type="text" id="sy-lieu" value="${esc(S.lieu!=null?S.lieu:"Paris")}" style="max-width:140px"></div>
    <div class="syn-b"><label>Entreprises consultées : n° de devis <span class="hint">(les noms et adresses viennent de la consultation)</span></label><div class="syn-dv">${ents.map(e=>`<span><b>${esc(e.nom)}</b>${e.adresse?` <span class="hint">${esc(e.adresse)}</span>`:""} <input type="text" data-sydv="${esc(e.id)}" value="${esc(S.devis[e.id]||"")}" placeholder="n° de devis" style="max-width:110px"></span>`).join("")}</div></div>
@@ -5099,6 +5180,13 @@ function renderSynth(){
   const sy=$("#synth");
   sy.querySelectorAll("[data-sybest]").forEach(c=>c.onchange=()=>{const v=[...sy.querySelectorAll("[data-sybest]")].filter(x=>x.checked).map(x=>x.dataset.sybest);synObj().best=v.length?v:null;if(v.length)state.retenue=v[0];save();renderSynth();});
   {const b=$("#syBestAuto");if(b)b.onclick=()=>{delete synObj().best;save();renderSynth();};}
+  {const S2=()=>{const S3=synObj();if(!S3.scen)S3.scen=[];return S3.scen;};
+   const tg=(arr,v,on)=>{const k=arr.indexOf(v);if(on&&k<0)arr.push(v);if(!on&&k>=0)arr.splice(k,1);};
+   const ab=$("#scAdd"); if(ab)ab.onclick=()=>{const a=S2();a.push({id:"sc"+Date.now().toString(36),nom:"Calcul "+(a.length+1),lots:M.lots.map(x=>x.l.id),ovs:[]});save();renderSynth();};
+   sy.querySelectorAll("[data-scdel]").forEach(b=>b.onclick=()=>{S2().splice(+b.dataset.scdel,1);save();renderSynth();});
+   sy.querySelectorAll("input[data-scn]").forEach(i=>{i.addEventListener("input",()=>{S2()[+i.dataset.scn].nom=i.value;save();});i.addEventListener("change",()=>renderSynth());});
+   sy.querySelectorAll("input[data-scl]").forEach(i=>i.onchange=()=>{const c=S2()[+i.dataset.scl];c.lots=c.lots||[];tg(c.lots,i.value,i.checked);save();renderSynth();});
+   sy.querySelectorAll("input[data-sco]").forEach(i=>i.onchange=()=>{const c=S2()[+i.dataset.sco];c.ovs=c.ovs||[];tg(c.ovs,i.value,i.checked);save();renderSynth();});}
   [["#syFont","font"],["#syFsz","size"],["#syLh","lh"]].forEach(([q,k])=>{const el=$(q);if(el)el.onchange=()=>{const S2=synObj();S2.fmt=Object.assign({},synFmt(S2),{[k]:k==="font"?el.value:parseFloat(el.value)});save();const f=synFmt(S2);sy.querySelectorAll(".syn-rte").forEach(e=>e.style.cssText=synCss(f));};});
   sy.querySelectorAll("[data-syreset]").forEach(b=>b.onclick=()=>{delete synObj().txt[b.dataset.syreset];save();renderSynth();});
   sy.querySelectorAll("input[data-sydv]").forEach(i=>{i.addEventListener("input",()=>{synObj().devis[i.dataset.sydv]=i.value.trim();save();});i.addEventListener("change",()=>renderSynth());});

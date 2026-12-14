@@ -1,1 +1,1 @@
-Déploiement n°139 — Synthèse : police (Myriad Pro par défaut), taille 10,5, interligne 1,5, couleurs de surlignage + nuancier, styles de puces
+Déploiement n°140 — Synthèse : calculs au choix (lots + options/variantes par combinaison) dans le tableau récapitulatif ; options et variantes ajoutées au tableau comparatif global (PDF et Word)

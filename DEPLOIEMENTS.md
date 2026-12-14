@@ -1,5 +1,6 @@
 # Déploiements AGOA CCTP
 
+- **n°140** — v0.140.0 — 2026-12-14 — Synthèse : calculs au choix (lots + options/variantes par combinaison) dans le tableau récapitulatif ; options et variantes ajoutées au tableau comparatif global (PDF et Word)
 - **n°139** — v0.139.0 — 2026-12-14 — Synthèse : police (Myriad Pro par défaut), taille 10,5, interligne 1,5, couleurs de surlignage + nuancier, styles de puces
 - **n°138** — v0.138.0 — 2026-12-14 — Synthèse des offres (Word et PDF) : colonne de gauche à la couleur du lot, du titre au sous-total
 - **n°137** — v0.137.0 — 2026-12-08 — Import d'un devis existant : deux fichiers, le PDF pour les titres et descriptifs et l'Excel pour les quantités (rapprochement par N° puis par désignation, lignes Excel non retrouvées signalées)
