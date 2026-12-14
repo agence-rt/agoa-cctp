@@ -1,1 +1,1 @@
-Déploiement n°137 — Import d'un devis existant : deux fichiers, le PDF pour les titres et descriptifs et l'Excel pour les quantités (rapprochement par N° puis par désignation, lignes Excel non retrouvées signalées)
+Déploiement n°138 — Synthèse des offres (Word et PDF) : colonne de gauche à la couleur du lot, du titre au sous-total
