@@ -1,1 +1,1 @@
-Déploiement n°141 — Variante à la suite de son lot dans le comparatif global ; phrase « entreprises les plus compétitives » : deux moins-disantes par calcul avec lots
+Déploiement n°142 — Synthèse : un paragraphe par calcul dans la phrase des entreprises les plus compétitives, avec le titre de chaque lot et variante

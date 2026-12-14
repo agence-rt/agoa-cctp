@@ -1,5 +1,6 @@
 # Déploiements AGOA CCTP
 
+- **n°142** — v0.142.0 — 2026-12-14 — Synthèse : un paragraphe par calcul dans la phrase des entreprises les plus compétitives, avec le titre de chaque lot et variante
 - **n°141** — v0.141.0 — 2026-12-14 — Variante à la suite de son lot dans le comparatif global ; phrase « entreprises les plus compétitives » : deux moins-disantes par calcul avec lots
 - **n°140** — v0.140.0 — 2026-12-14 — Synthèse : calculs au choix (lots + options/variantes par combinaison) dans le tableau récapitulatif ; options et variantes ajoutées au tableau comparatif global (PDF et Word)
 - **n°139** — v0.139.0 — 2026-12-14 — Synthèse : police (Myriad Pro par défaut), taille 10,5, interligne 1,5, couleurs de surlignage + nuancier, styles de puces

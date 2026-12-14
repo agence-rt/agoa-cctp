@@ -1147,7 +1147,7 @@ const $=s=>document.querySelector(s)||(LIBWIN&&!LIBWIN.closed?LIBWIN.document.qu
 /* ---------- État ---------- */
 const KEY="atelier-cctp-v4", OLDKEY="atelier-cctp-364-v3";
 /* ---------- Pont Windows (application installée) : données, fichiers, mises à jour ---------- */
-const APP = {version: "0.140.0", deploiement: 140};
+const APP = {version: "0.141.0", deploiement: 141};
 const AG=window.agoa&&window.agoa.native?window.agoa:null;
 let UI={};
 const baseName=p=>String(p||"").split(/[\\/]/).pop();
@@ -5077,15 +5077,14 @@ function recoScens(M){ // calculs de la synthèse ; sans calcul défini : tous l
   const L=scenAll(M); if(L.length)return L;
   const sc={lots:M.lots.map(x=>x.l.id),ovs:[]}; return [{sc,nom:"",desc:scenDesc(M,sc),r:scenCalc(M,sc)}];
 }
-/* Phrase des entreprises les plus compétitives : une ligne par calcul (lots, options, variantes), les deux moins chères au minimum */
+/* Phrase des entreprises les plus compétitives : un paragraphe par calcul (lots, options, variantes avec leur titre), les deux moins chères au minimum */
 function recoText(M){
-  const E=M.E, rows=[];
+  const E=M.E, rows=[], x2=t=>String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   recoScens(M).filter(c=>!(c.sc&&c.sc.noReco)).forEach(c=>{const ids=new Set(c.sc.lots||[]);
-    const cand=E.map((e,j)=>({e,ttc:c.r.ttc[j],ok:!c.r.out[j]&&c.r.ttc[j]>0,inc:M.lots.some(x=>ids.has(x.l.id)&&lotIncomp(x,M,e))})).filter(o=>o.ok).sort((a,b)=>(a.inc-b.inc)||(a.ttc-b.ttc)).slice(0,Math.max(2,1));
+    const cand=E.map((e,j)=>({e,ttc:c.r.ttc[j],ok:!c.r.out[j]&&c.r.ttc[j]>0,inc:M.lots.some(x=>ids.has(x.l.id)&&lotIncomp(x,M,e))})).filter(o=>o.ok).sort((a,b)=>(a.inc-b.inc)||(a.ttc-b.ttc)).slice(0,2);
     if(cand.length)rows.push({c,cand});});
   if(!rows.length)return "";
-  const one=rows.every(r=>r.cand.length===1), lab=r=>r.c.nom?`${r.c.nom} (${r.c.desc})`:r.c.desc;
-  return (one?"Sur l'ensemble des offres, l'entreprise la plus compétitive est :":"Sur l'ensemble des offres, les entreprises les plus compétitives sont :")+"\n"+rows.map(r=>`- ${lab(r)} : ${r.cand.map(o=>`${o.e.nom}, ${eur2(o.ttc)} TTC`).join(" ; ")}`).join("\n");
+  return RT+rows.map(r=>`<p>Sur l'ensemble des offres ${x2(scenDesc(M,r.c.sc,true))}, ${r.cand.length>1?"les entreprises les plus compétitives sont":"l'entreprise la plus compétitive est"} :</p><ul data-bs="arrow">${r.cand.map(o=>`<li><b>${x2(o.e.nom)}, avec un montant de travaux de ${eur2(o.ttc)} TTC</b></li>`).join("")}</ul>`).join("<p><br></p>");
 }
 function letterHtml(D){ // assemble les parties de la lettre en un seul texte enrichi (les anciennes modifications sont reprises)
   const esc2=t=>String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
@@ -5094,7 +5093,7 @@ function letterHtml(D){ // assemble les parties de la lettre en un seul texte en
     if(ul)out.push("</ul>"); return out.join("");};
   const g=k=>synText(k,D), bold=h=>h?h.replace(/<p>/g,"<p><b>").replace(/<\/p>/g,"</b></p>"):"";
   const boldRest=h=>{let i=0;return h?h.replace(/<p>([\s\S]*?)<\/p>/g,(m,t)=>(i++?"<p><b>"+t+"</b></p>":m)):"";}; // 1re phrase normale, entreprises et montants en gras
-  return RT+conv(g("intro"))+"<p><br></p><p><b>OBSERVATIONS :</b></p>"+conv(g("obs"))+"<p><br></p>"+boldRest(conv(g("reco")))+"<p><br></p>"+conv(g("pj"))+"<p><br></p>"+conv(g("conclu"))+"<p><br></p>"+conv(g("sign"));
+  return RT+conv(g("intro"))+"<p><br></p><p><b>OBSERVATIONS :</b></p>"+conv(g("obs"))+"<p><br></p>"+(isRich(g("reco"))?conv(g("reco")):boldRest(conv(g("reco"))))+"<p><br></p>"+conv(g("pj"))+"<p><br></p>"+conv(g("conclu"))+"<p><br></p>"+conv(g("sign"));
 }
 const noTel=t=>String(t==null?"":t).replace(/[ \t]*[-–·,(]?[ \t]*(?:T[ée]l\.?[ \t]*:?[ \t]*)?(?:\+33[ .]?|0)[1-9](?:[ .\-]?\d{2}){4}\)?/g,"");
 function synText(k,D){const S=synObj(); if(k==="letter"&&S.txt.letter==null)return noTel(letterHtml(D)); return noTel(S.txt[k]!=null?S.txt[k]:(D[k]||""));}
@@ -5113,10 +5112,14 @@ function scenCalc(M,sc){
   E.forEach((e,j)=>{if(!(r.ht[j]!==0||r.ttc[j]!==0))r.out[j]=true;});
   return r;
 }
-function scenDesc(M,sc){
-  const a=M.lots.filter(x=>(sc.lots||[]).includes(x.l.id)).map(x=>"Lot "+pad(x.li+1)), b=ovl().filter(o=>(sc.ovs||[]).includes(o.id)).map(ovShort);
-  return [...a,...b].join(" + ")||"aucun lot sélectionné";
+function ovHomeIdx(M,o){let f=-1,g=-1;M.lots.forEach((x,k)=>x.rows.forEach(w=>{if(!w.leaf||w.ex)return;const c=ovOf(w.o);if(f<0&&c.in===o.id)f=k;if(g<0&&c.base.includes(o.id))g=k;}));return f>=0?f:g;}
+function scenParts(M,sc){ // [{t:"Lot 01",titre}, {t:"Variante 1",titre}] : chaque option / variante juste après son lot
+  const out=[], O=ovl().filter(o=>(sc.ovs||[]).includes(o.id)), used=new Set();
+  M.lots.forEach((x,k)=>{if(!(sc.lots||[]).includes(x.l.id))return;out.push({t:"Lot "+pad(x.li+1),titre:x.l.titre||""});O.forEach(o=>{if(ovHomeIdx(M,o)===k){used.add(o.id);out.push({t:ovShort(o),titre:o.nom||""});}});});
+  O.forEach(o=>{if(!used.has(o.id))out.push({t:ovShort(o),titre:o.nom||""});});
+  return out;
 }
+function scenDesc(M,sc,full){return scenParts(M,sc).map(p=>full&&p.titre?p.t+" "+p.titre:p.t).join(" + ")||"aucun lot sélectionné";}
 const scenAll=M=>(synObj().scen||[]).map((sc,i)=>({sc,i,nom:sc.nom||("Calcul "+(i+1)),desc:scenDesc(M,sc),r:scenCalc(M,sc)}));
 function synRows(M){
   const E=M.E, R=[], bestOf=v=>{let b=-1,m=Infinity;v.forEach((x,j)=>{if(x>0&&x<m){m=x;b=j;}});return b;};
