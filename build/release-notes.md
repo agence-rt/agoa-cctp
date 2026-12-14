@@ -1,1 +1,1 @@
-Déploiement n°140 — Synthèse : calculs au choix (lots + options/variantes par combinaison) dans le tableau récapitulatif ; options et variantes ajoutées au tableau comparatif global (PDF et Word)
+Déploiement n°141 — Variante à la suite de son lot dans le comparatif global ; phrase « entreprises les plus compétitives » : deux moins-disantes par calcul avec lots
