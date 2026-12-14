@@ -1,5 +1,6 @@
 # Déploiements AGOA CCTP
 
+- **n°138** — v0.138.0 — 2026-12-14 — Synthèse : police (Myriad Pro par défaut), taille 10,5, interligne 1,5, couleurs de surlignage + nuancier, styles de puces
 - **n°138** — v0.138.0 — 2026-12-14 — Synthèse des offres (Word et PDF) : colonne de gauche à la couleur du lot, du titre au sous-total
 - **n°137** — v0.137.0 — 2026-12-08 — Import d'un devis existant : deux fichiers, le PDF pour les titres et descriptifs et l'Excel pour les quantités (rapprochement par N° puis par désignation, lignes Excel non retrouvées signalées)
 - **n°136** — v0.136.0 — 2026-12-05 — Sous-dossier par entreprise dans 03 - RETOUR ENTREPRISES ; fichiers d'origine jamais modifiés (analyse suffixée _analyse) ; bandeau supérieur fixe
