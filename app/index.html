@@ -1147,7 +1147,7 @@ const $=s=>document.querySelector(s)||(LIBWIN&&!LIBWIN.closed?LIBWIN.document.qu
 /* ---------- État ---------- */
 const KEY="atelier-cctp-v4", OLDKEY="atelier-cctp-364-v3";
 /* ---------- Pont Windows (application installée) : données, fichiers, mises à jour ---------- */
-const APP = {version: "0.141.0", deploiement: 141};
+const APP = {version: "0.142.0", deploiement: 142};
 const AG=window.agoa&&window.agoa.native?window.agoa:null;
 let UI={};
 const baseName=p=>String(p||"").split(/[\\/]/).pop();
@@ -3432,6 +3432,12 @@ function buildSynthPdf(J,info){
     rows.forEach((w,wi)=>{if(w.k!=="ch"||w.d>0||w.ex||!w.sub||anaOvOnly(rows,wi))return;const cv=E.map(e=>w.sub.e[e.id].ht);
       sr(`${w.o.titre}`,cv.map(nE),{ind:3,out:OUT,tab:lp});});
     sr(`Sous-total lot ${pad(li+1)} HT`,ht.map(nE),{b:true,fill:lp,c:ls,out:OUT,tab:lp});
+    ovl().filter(o4=>{const O=M.ov[o4.id];return O&&(O.est.in||O.est.base||E.some(e=>O.e[e.id].in||O.e[e.id].base))&&ovHomeIdx(M,o4)===k;}).forEach(o4=>{
+      const O=M.ov[o4.id],c=ovC(o4),bg=hexRgb(c.bg),fg=hexRgb(c.fg),nh=x=>x.in-x.base,nt=x=>x.inT-x.baseT,oo=E.map(e=>!!M.lots[li].out[e.id]);
+      sr(ovLab(o4),[],{b:true,fill:bg,c:fg,tab:bg,ov:1,head:1});
+      sr("Total HT",E.map(e=>sgnE(nh(O.e[e.id]))),{b:true,fill:bg,c:fg,tab:bg,ov:1,out:oo});
+      sr("TVA",E.map(e=>sgnE(nt(O.e[e.id])-nh(O.e[e.id]))),{fill:bg,c:fg,tab:bg,ov:1,sz:sfs-0.5,it:true,out:oo});
+      sr("Total TTC",E.map(e=>sgnE(nt(O.e[e.id]))),{b:true,fill:bg,c:fg,tab:bg,ov:1,out:oo});});
   });
   const vals=(o3,sfx)=>E.map(e=>nE(o3[e.id+(sfx||"")]));
   const SCN=scenAll(M);
@@ -3466,7 +3472,7 @@ function buildSynthPdf(J,info){
   SP.forEach(s2=>{
     if(stop)return;
     if(bare&&s2.mark==="frameStart"){stop=true;return;}
-    if(bare&&s2.o2&&/^Sous-total/.test(s2.lab))return;
+    if(bare&&s2.o2&&(/^Sous-total/.test(s2.lab)||(s2.o2.ov&&!s2.o2.head)))return;
     if(s2.gap){y+=s2.gap;return;}
     if(s2.mark==="frameStart"){need(34);yFr=y;return;}
     if(s2.mark==="frameEnd"){doc.setDrawColor(TGD[0],TGD[1],TGD[2]);doc.setLineWidth(0.45);doc.rect(L,yFr,W,y-yFr);return;}
@@ -3494,7 +3500,7 @@ function buildSynthPdf(J,info){
    base=hasP?P.cttc:(retE?C0[retE.id+"T"]:0), hasQ=Q.on&&base>0;
    if(true){
     heading("TABLEAU RECAPITULATIF");
-    {need(40);drawSP(false);y+=3;drawOV();y+=3;}
+    {need(40);drawSP(false);y+=6;}
     if(hasQ){y+=2;need(14+Q.tant.length*5);font("bold",9,TGD);doc.text("Calcul par copropriétaire (quote-part TTC des parties communes : "+nE(base)+")",L,y+3.5);y+=6;
       Q.tant.forEach(t=>{font("normal",8.8,INK);doc.text(wa(`Lot de ${fmt(t,t%1?2:0)} / ${fmt(Q.base,0)}e`),L+2,y+3.6);doc.text(nE(base*t/Q.base),R-1,y+3.6,{align:"right"});y+=5;});}
     y+=3;}}
@@ -3696,6 +3702,12 @@ function buildSynthDocx(info){
     sr(`${l.titre}${(l.charge||"Commune")!=="Commune"?" (charge privative)":""}`,[],{b:1,fill:lp,col:ls,tab:lp});
     rows.forEach((w,wi)=>{if(w.k!=="ch"||w.d>0||w.ex||!w.sub||anaOvOnly(rows,wi))return;sr(`${w.o.titre}`,E.map((e,j)=>OUT[j]?"":eur(w.sub.e[e.id].ht)),{ind:170,tab:lp});});
     sr(`Sous-total lot ${pad(li+1)} HT`,E.map((e,j)=>OUT[j]?"":eur(tot.e[e.id].ht)),{b:1,fill:lp,col:ls,tab:lp});
+    ovl().filter(o4=>{const O=M.ov[o4.id];return O&&(O.est.in||O.est.base||E.some(e=>O.e[e.id].in||O.e[e.id].base))&&ovHomeIdx(M,o4)===k;}).forEach(o4=>{
+      const O=M.ov[o4.id],c=ovC(o4),bg=c.bg.slice(1),fg=c.fg.slice(1),nh=x=>x.in-x.base,nt=x=>x.inT-x.baseT,oo=E.map(e=>!!M.lots[li].out[e.id]), v=f=>E.map((e,j)=>oo[j]?"":sgn(f(O.e[e.id])));
+      sr(ovLab(o4),[],{b:1,fill:bg,col:fg,tab:bg,ov:1,head:1});
+      sr("Total HT",v(nh),{b:1,fill:bg,col:fg,tab:bg,ov:1});
+      sr("TVA",v(x=>nt(x)-nh(x)),{fill:bg,col:fg,tab:bg,ov:1,sm:1,i:1});
+      sr("Total TTC",v(nt),{b:1,fill:bg,col:fg,tab:bg,ov:1});});
   });
   const tv=(o3,sfx)=>E.map(e=>eur(o3[e.id+(sfx||"")])), SCN=scenAll(M);
   if(SCN.length){SCN.forEach(c=>{SR.push({gap:1});
@@ -3715,7 +3727,7 @@ function buildSynthDocx(info){
     const keep=++ri<sRows-0&&true, f=x.f, bx=f.box, sz=f.sm?sz1-0.5:sz1, bT=bx==="T", bB=bx==="B";
     const mk=(w,al,i,last)=>({w,al,sz,b:f.b,i:f.i,col:f.col,fill:f.fill,keep:1,bT:bT,bB:bB,bL:false,bR:!!bx&&last,ind:i===0?f.ind:0});
     return trow([cell("",{w:tbW,sz:4,fill:f.tab||f.fill,keep:1,bT:bT,bB:bB,bL:!!bx,bef:0,aft:0}),cell(x.lab,mk(lw-tbW,"left",0,false)),...E.map((e,j)=>cell(x.vals[j]||"",mk(cwd,"right",j+1,j===n-1)))]);}));
-  const synthNames=()=>{const k=SR.findIndex(x=>x.lab==="TOTAL HT"||(x.f&&x.f.sc)), L2=SR.slice(0,k<0?SR.length:k).filter(x=>!x.hdr&&!(x.lab&&/^Sous-total/.test(x.lab)));
+  const synthNames=()=>{const k=SR.findIndex(x=>x.lab==="TOTAL HT"||(x.f&&x.f.sc)), L2=SR.slice(0,k<0?SR.length:k).filter(x=>!x.hdr&&!(x.lab&&/^Sous-total/.test(x.lab))&&!(x.f&&x.f.ov&&!x.f.head));
     return table([tbW,WL-tbW],[{hdr:1},...L2].map(x=>{
       if(x.hdr)return trow([cell("",{w:tbW,fill:TGP,keep:1}),cell("Lot / chapitre",{w:WL-tbW,b:1,sz:sz1,fill:TGP,col:TGD,keep:1})],{hdr:1});
       if(x.gap)return trow([cell("",{w:tbW,sz:4,keep:1,bef:0,aft:0}),cell("",{w:WL-tbW,sz:4,keep:1,bef:0,aft:0})]);
@@ -3741,7 +3753,7 @@ function buildSynthDocx(info){
    if(true){
     body.push(heading("TABLEAU RECAPITULATIF"));
     const w3=[WL-3900,1900,2000], rr=[];
-    {body.push(synthTable());body.push(para("",{aft:80}));pushOV();}
+    {body.push(synthTable());body.push(para("",{aft:80}));}
     if(hasQ){rr.push(trow([cell("Calcul par copropriétaire (quote-part TTC des parties communes : "+eur(base)+")",{w:WL,span:3,b:1,sz:9,col:TGD,bef:140,keep:1})]));
       Q.tant.forEach(t=>rr.push(trow([cell(`Lot de ${fmt(t,t%1?2:0)} / ${fmt(Q.base,0)}e`,{w:w3[0]+w3[1],span:2,sz:8.8,keep:1}),cell(eur(base*t/Q.base),{w:w3[2],al:"right",sz:8.8,keep:1})])));}
     if(rr.length)body.push(table(w3,rr));}}
