@@ -1,5 +1,6 @@
 # Déploiements AGOA CCTP
 
+- **n°145** — v0.145.0 — 2026-12-18 — Colonne de gauche remontée sous le bandeau ; bouton + de duplication directe sur l'article, le chapitre ou le lot sélectionné
 - **n°144** — v0.144.0 — 2026-12-14 — Tableau récapitulatif : lignes base à déduire et ouvrages de la variante
 - **n°143** — v0.143.0 — 2026-12-14 — Tableau récapitulatif : la variante / option est placée directement sous le lot concerné (PDF et Word)
 - **n°142** — v0.142.0 — 2026-12-14 — Synthèse : un paragraphe par calcul dans la phrase des entreprises les plus compétitives, avec le titre de chaque lot et variante
