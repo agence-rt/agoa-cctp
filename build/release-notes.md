@@ -1,1 +1,1 @@
-Déploiement n°145 — Colonne de gauche remontée sous le bandeau ; bouton + de duplication directe sur l'article, le chapitre ou le lot sélectionné
+Déploiement n°146 — Accueil : seules les 10 dernières affaires rédigées sur le poste sont proposées ; une affaire seulement consultée n'y figure plus et son verrou est libéré au retour à l'accueil

@@ -848,7 +848,7 @@ select.st-ok{border-color:#2e7d32;background:#E8F5E9;color:#1b5e20;font-weight:6
   <section class="view" id="v-home" hidden>
     <div class="pane home">
       <div class="pane-h">
-        <div><h2>Affaires</h2><p>Ouvrez un fichier .cctp, choisissez une affaire récente ou créez-en une nouvelle</p></div>
+        <div><h2>Affaires</h2><p>Les 10 dernières affaires rédigées sur ce poste. Pour une autre, ouvrez son fichier .cctp</p></div>
         <div class="home-tools"><input type="search" id="homeQ" placeholder="Rechercher un code, un immeuble, une adresse…" aria-label="Rechercher une affaire"><button class="btn" id="openAff">Ouvrir un fichier .cctp</button><input type="file" id="openAffFile" accept=".cctp,.dce,.json" hidden><button class="btn primary" id="newAff">Nouvelle affaire</button></div>
       </div>
       <div id="homeList"></div>
@@ -1154,7 +1154,7 @@ const $=s=>document.querySelector(s)||(LIBWIN&&!LIBWIN.closed?LIBWIN.document.qu
 /* ---------- État ---------- */
 const KEY="atelier-cctp-v4", OLDKEY="atelier-cctp-364-v3";
 /* ---------- Pont Windows (application installée) : données, fichiers, mises à jour ---------- */
-const APP = {version: "0.145.0", deploiement: 145};
+const APP = {version: "0.146.0", deploiement: 146};
 const AG=window.agoa&&window.agoa.native?window.agoa:null;
 let UI={};
 const baseName=p=>String(p||"").split(/[\\/]/).pop();
@@ -1288,15 +1288,39 @@ function ovSums(){const all=[];state.data.forEach(l=>{const w=n=>{all.push(...(n
 function ovUnder(n){const all=[];const w=x=>{all.push(...(x.art||[]));(x.children||[]).forEach(w);};w(n);return ovSumsOver(all);}
 const save=()=>{OVV++;if(state){state.updated=Date.now();markDirty();autoSaveFile();try{hOnSave();}catch(e){}}try{libSchedule();}catch(e){}try{bibleSchedule();}catch(e){}try{LS.setItem(KEY,JSON.stringify(store))}catch(e){if(!quotaWarned){quotaWarned=true;setTimeout(()=>toast("Stockage du navigateur saturé : enregistrez le fichier de l'affaire pour ne rien perdre."),0);}}};
 /* ---------- Historique : annuler / rétablir, journal des modifications, sauvegardes versionnées ---------- */
+/* Affaires rédigées sur ce poste : {id de l'affaire: date de la dernière modification faite ici}. Conservé sur le poste, jamais dans le
+   fichier .cctp. Ouvrir une affaire sans la modifier ne l'y inscrit pas. */
+let RED=null;
+function redLoad(){
+  if(RED) return RED;
+  try{RED=AG?UI.redac:JSON.parse(localStorage.getItem("agoa-redac")||"null");}catch(e){RED=null;}
+  if(!RED||typeof RED!=="object"){ // première utilisation : reprise d'après le journal des modifications (affaires sans journal : conservées)
+    RED={}; const me=whoami();
+    store.affaires.forEach(a=>{const j=a.journal||[],mine=j.filter(e=>e&&e.u===me);
+      if(mine.length)RED[a.id]=Math.max(...mine.map(e=>e.t||0)); else if(!j.length)RED[a.id]=a.updated||1;});
+    redKeep();
+  }
+  return RED;
+}
+function redKeep(){if(AG)UI.redac=RED;else try{localStorage.setItem("agoa-redac",JSON.stringify(RED));}catch(e){}}
+function redMark(a){if(!a||a.lib)return;redLoad()[a.id]=Date.now();redKeep();}
+/* Contenu comparé pour détecter une vraie modification : sans le compteur de temps ; ce que l'affichage d'un onglet
+   initialise tout seul (analyse, synthèse) est absorbé par redRef(), appelé à l'ouverture et à la fin de show(). */
+let redSig0=null;
+function redSig(){const o={};for(const k in state){if(k!=="temps"&&!H_SKIP.includes(k)&&!(Array.isArray(state[k])&&!state[k].length))o[k]=state[k];}return JSON.stringify(o);}
+function redRef(){redSig0=state?redSig():null;}
+function redCheck(){const c=redSig();if(c!==redSig0){redSig0=c;redMark(state);}}
+function redDrop(a){delete redLoad()[a.id];redKeep();}
 const H={undo:[],redo:[],cur:null,base:null,t:null,busy:false,id:null};
 const H_SKIP=["view","filePath","fileSaved","fileName","updated","sel","prev","journal","tvas","trash"];
 function hSnap(){if(!state)return null;const o={};for(const k in state){if(!H_SKIP.includes(k))o[k]=state[k];}return JSON.stringify(o);}
-function hReset(){clearTimeout(H.t);H.t=null;H.undo=[];H.redo=[];H.id=state&&state.id;H.cur=hSnap();H.base=null;hBtns();}
+function hReset(){clearTimeout(H.t);H.t=null;H.undo=[];H.redo=[];H.id=state&&state.id;H.cur=hSnap();H.base=null;hBtns();redRef();}
 function hBtns(){const u=$("#undoBtn"),r=$("#redoBtn");if(u)u.disabled=!H.undo.length&&!H.t;if(r)r.disabled=!H.redo.length;}
 function hOnSave(){
   if(H.busy||!state) return;
   if(H.id!==state.id){hReset();return;}
   const cur=hSnap(); if(cur===H.cur) return;
+  redCheck();
   if(!H.t){H.base=H.cur;H.undo.push(H.cur);if(H.undo.length>40)H.undo.shift();H.redo=[];}
   H.cur=cur; clearTimeout(H.t); H.t=setTimeout(hFlush,800); hBtns();
 }
@@ -1348,7 +1372,7 @@ function hApply(obj){ // remplace le contenu de l'affaire (même objet) en garda
   Object.keys(state).forEach(k=>delete state[k]); Object.assign(state,obj,keep);
   state.tvas=DEF_TVAS(); ensureNodeIds(); renumberAll();
   if(!state.sel||!(locate(state.sel)||nodeCtx(state.sel))) state.sel=firstId();
-  openPath(state.sel); H.busy=true; try{save();}finally{H.busy=false;}
+  redMark(state); openPath(state.sel); H.busy=true; try{save();}finally{H.busy=false;}
   renderHeader(); renderTree(); renderEditor(); renderTotal(); show(state.view||"redaction");
 }
 function hUndo(){
@@ -6137,6 +6161,8 @@ $("#optBody").addEventListener("change",e=>{const k=e.target.id==="devFileP"?"pd
 /* ---------- Navigation ---------- */
 function show(view){
   if(view==="home"||!state){
+    // affaire seulement consultée : absente de l'accueil, on libère son verrou pour les autres postes
+    if(AG&&state&&!state.lib&&state.filePath&&!redLoad()[state.id])AG.libLock("release",state.filePath);
     if(state){state=null;}store.cur=null;save();renderHeader();
     document.querySelectorAll(".view").forEach(v=>v.hidden=v.id!=="v-home");renderHome();return;}
   state.view=view; save();
@@ -6145,6 +6171,7 @@ function show(view){
   if(view==="consultation")renderConsult();
   if(view==="analyse")renderAnalyse();
   if(view==="synthese")renderSynth();
+  redRef();
 }
 document.querySelector("nav.steps").addEventListener("click",e=>{const b=e.target.closest("button");if(b)show(b.dataset.view);});
 document.addEventListener("click",e=>{if(e.target.closest("#expCctp")){exportCctp();return;}const b=e.target.closest("[data-todo]");if(b)toast(b.dataset.todo+" : prévu dans une prochaine version");});
@@ -6171,28 +6198,30 @@ function openAffaire(id){
 function affTotal(a){const p=state;state=a;let t=0;try{leaves(ar=>{if(!ovOf(ar).in)t+=qty(ar)*ar.pu;});}finally{state=p;}return t;}
 const AVANC=["Rédaction en cours","AO envoyé","Analyse des offres à faire","Analyse envoyée"];
 const avancOf=a=>AVANC.includes(a.avancement)?a.avancement:((a.ents||[]).some(e=>e.offre)?"Analyse des offres à faire":"Rédaction en cours");
+const HOME_MAX=10;
 function renderHome(){
+  const red=redLoad(), mine=store.affaires.filter(a=>a.lib||red[a.id]), when=a=>a.lib?Infinity:red[a.id];
   const q=($("#homeQ").value||"").toLowerCase().trim();
-  const list=store.affaires.slice().sort((a,b)=>(b.updated||0)-(a.updated||0))
-    .filter(a=>!q||[a.op.ref,a.op.immeuble,a.op.objet,a.op.adresse,a.op.syndic].join(" ").toLowerCase().includes(q));
+  const list=mine.sort((a,b)=>when(a)===when(b)?0:when(b)-when(a))
+    .filter(a=>!q||[a.op.ref,a.op.immeuble,a.op.objet,a.op.adresse,a.op.syndic].join(" ").toLowerCase().includes(q)).slice(0,HOME_MAX);
   const d=t=>t?new Date(t).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit",year:"numeric"}):"–";
-  $("#homeList").innerHTML=store.affaires.length?(list.length?`<table class="aff-table"><tr><th>Code</th><th>Immeuble</th><th>Objet</th><th>Avancement</th><th class="n">Lots</th><th class="n">Montant HT</th><th class="n">Modifiée le</th><th></th></tr>
+  $("#homeList").innerHTML=mine.length?(list.length?`<table class="aff-table"><tr><th>Code</th><th>Immeuble</th><th>Objet</th><th>Avancement</th><th class="n">Lots</th><th class="n">Montant HT</th><th class="n">Modifiée le</th><th></th></tr>
     ${list.map(a=>`<tr class="aff" data-open="${a.id}" tabindex="0"><td class="code">${esc(a.op.ref||"–")}</td>
       <td><div class="aff-im">${a.op.photo?`<img class="aff-ph" src="${a.op.photo}" alt="">`:`<span class="aff-ph none"></span>`}<span><b>${esc(a.op.immeuble||"Sans nom")}</b><span class="hint aff-adr">${esc([a.op.adresse,a.op.ville].filter(Boolean).join(", "))}</span></span></div></td>
-      <td>${esc(a.op.objet||"")}</td><td><select class="avanc av${AVANC.indexOf(avancOf(a))}" data-avanc="${a.id}" aria-label="Avancement">${AVANC.map(v=>`<option ${v===avancOf(a)?"selected":""}>${v}</option>`).join("")}</select></td><td class="n">${a.data.length}</td><td class="n">${eur(affTotal(a))}</td><td class="n">${d(a.updated)}</td>
+      <td>${esc(a.op.objet||"")}</td><td><select class="avanc av${AVANC.indexOf(avancOf(a))}" data-avanc="${a.id}" aria-label="Avancement">${AVANC.map(v=>`<option ${v===avancOf(a)?"selected":""}>${v}</option>`).join("")}</select></td><td class="n">${a.data.length}</td><td class="n">${eur(affTotal(a))}</td><td class="n">${d(a.lib?a.updated:red[a.id])}</td>
       <td class="n aff-act"><button class="btn sm" data-dupaff="${a.id}">Dupliquer</button><button class="x" data-delaff="${a.id}" aria-label="Supprimer l'affaire ${esc(a.op.ref||a.op.immeuble)}" title="Supprimer l'affaire">×</button></td></tr>`).join("")}</table>`
-    :`<p class="hint" style="padding:18px">Aucune affaire ne correspond à « ${esc(q)} ».</p>`)
-    :`<p class="hint" style="padding:18px">Aucune affaire pour le moment. Créez-en une pour commencer.</p>`;
+    :`<p class="hint" style="padding:18px">Aucune affaire rédigée sur ce poste ne correspond à « ${esc(q)} ». Pour une autre affaire, utilisez « Ouvrir un fichier .cctp ».</p>`)
+    :`<p class="hint" style="padding:18px">Aucune affaire rédigée sur ce poste pour le moment. Créez-en une ou ouvrez un fichier .cctp.</p>`;
 }
 $("#homeQ").addEventListener("input",renderHome);
 $("#homeList").addEventListener("change",async e=>{const sel=e.target.closest("[data-avanc]"); if(!sel)return; e.stopPropagation();
-  const a=store.affaires.find(x=>x.id===sel.dataset.avanc); if(!a)return; a.avancement=sel.value; a.updated=Date.now();
+  const a=store.affaires.find(x=>x.id===sel.dataset.avanc); if(!a)return; a.avancement=sel.value; a.updated=Date.now(); redMark(a);
   sel.className="avanc av"+AVANC.indexOf(sel.value);
   try{LS.setItem(KEY,JSON.stringify(store));}catch(err){}
   if(AG&&a.filePath){try{await AG.writeFile(a.filePath,serializeAffaire(a));a.fileSaved=Date.now()+1;}catch(err){toast("Avancement enregistré dans l'application, mais pas dans le fichier .cctp.");}}
   toast("Avancement : "+sel.value);});
 $("#newAff").onclick=()=>{
-  const a=newAffaire(); store.affaires.push(a); save(); openAffaire(a.id);
+  const a=newAffaire(); store.affaires.push(a); redMark(a); save(); openAffaire(a.id);
   renderOptions(); $("#optDlg").showModal(); const q=$("#rgQ"); if(q){q.value="";q.focus();}
   toast("Nouvelle affaire créée : enregistrez son fichier .cctp, puis renseignez ses informations");
   saveAffaireFile(true);
@@ -6213,7 +6242,7 @@ document.addEventListener("keydown",e=>{
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"&&state){e.preventDefault();saveAffaireFile(false);}});
 $("#homeList").addEventListener("click",async e=>{
   const dup=e.target.closest("[data-dupaff]"); if(dup){const s=store.affaires.find(x=>x.id===dup.dataset.dupaff);const c=JSON.parse(JSON.stringify(s));
-    c.id="aff-"+nid();c.updated=Date.now();c.op.ref=(c.op.ref||"")+" (copie)";c.op.ragicId=null;delete c.filePath;delete c.fileName;c.fileSaved=0;store.affaires.push(c);
+    c.id="aff-"+nid();c.updated=Date.now();c.op.ref=(c.op.ref||"")+" (copie)";c.op.ragicId=null;delete c.filePath;delete c.fileName;c.fileSaved=0;store.affaires.push(c);redMark(c);
     try{LS.setItem(KEY,JSON.stringify(store))}catch(_){}
     if(AG){openAffaire(c.id);toast("Affaire dupliquée : choisissez l'emplacement de son nouveau fichier .cctp");saveAffaireFile(true);return;}
     renderHome();toast("Affaire dupliquée");return;}
@@ -6222,13 +6251,14 @@ $("#homeList").addEventListener("click",async e=>{
     if(await ask(s.lib?`Fermer la bibliothèque ? Elle sera de nouveau ouvrable par les autres. Vos modifications sont déjà enregistrées dans le fichier.`:nat?`Retirer l'affaire <b>${esc(s.op.ref||"")}</b> ${esc(s.op.immeuble||"")} de la liste ? Son fichier .cctp n'est pas supprimé : vous pourrez le rouvrir.`
         :`Supprimer définitivement l'affaire <b>${esc(s.op.ref||"")}</b> ${esc(s.op.immeuble||"")} et tout son contenu ? Cette action ne peut pas être annulée.`,s.lib?"Fermer la bibliothèque":nat?"Retirer de la liste":"Supprimer l'affaire",!nat&&!s.lib)){
       if(AG&&s.filePath){AG.libLock("release",s.filePath);if(s.lib)libMtime=0;}
-      store.affaires=store.affaires.filter(x=>x!==s);try{LS.setItem(KEY,JSON.stringify(store))}catch(_){} renderHome();toast(s.lib?"Bibliothèque fermée : elle est de nouveau disponible":nat?"Affaire retirée de la liste":"Affaire supprimée");if(s.lib)libSync(true);}
+      store.affaires=store.affaires.filter(x=>x!==s);redDrop(s);try{LS.setItem(KEY,JSON.stringify(store))}catch(_){} renderHome();toast(s.lib?"Bibliothèque fermée : elle est de nouveau disponible":nat?"Affaire retirée de la liste":"Affaire supprimée");if(s.lib)libSync(true);}
     return;}
   if(e.target.closest("[data-avanc]"))return; const r=e.target.closest("[data-open]"); if(r) openAffaire(r.dataset.open);
 });
 $("#homeList").addEventListener("keydown",e=>{if(e.target.closest("[data-avanc]"))return;const r=e.target.closest("[data-open]");if(r&&e.key==="Enter")openAffaire(r.dataset.open);});
 $("#homeBtn").onclick=()=>show("home");
 
+redLoad();
 if(store.cur&&store.affaires.some(a=>a.id===store.cur)) openAffaire(store.cur); else show("home");
 </script>
 </body>

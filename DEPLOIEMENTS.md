@@ -1,5 +1,6 @@
 # Déploiements AGOA CCTP
 
+- **n°146** — v0.146.0 — 2026-12-21 — Accueil : seules les 10 dernières affaires rédigées sur le poste sont proposées ; une affaire seulement consultée n'y figure plus et son verrou est libéré au retour à l'accueil
 - **n°145** — v0.145.0 — 2026-12-18 — Colonne de gauche remontée sous le bandeau ; bouton + de duplication directe sur l'article, le chapitre ou le lot sélectionné
 - **n°144** — v0.144.0 — 2026-12-14 — Tableau récapitulatif : lignes base à déduire et ouvrages de la variante
 - **n°143** — v0.143.0 — 2026-12-14 — Tableau récapitulatif : la variante / option est placée directement sous le lot concerné (PDF et Word)
